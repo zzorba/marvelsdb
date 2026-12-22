@@ -41,8 +41,11 @@
 </div>
 <div class="col-sm-5" style="margin-bottom:2em">
 	<div class="{% if card.spoiler is defined and not show_spoilers %} spoiler{% endif %}">
-		{% if card.backimagesrc %}
-		   <img src="{{ card.backimagesrc }}" alt="{{ card.name }}" class="img-responsive img-vertical-card" style="margin:auto">
+		{% set back_image = card.backimagesrc ?: (card.type_code == "main_scheme" ? card.imagesrc : null) %}
+		{% if back_image %}
+			<img src="{{ back_image }}" alt="{{ card.name }}" class="img-responsive img-vertical-card" style="margin:auto">
+		{% else %}
+			<div class="no-image" style="margin:auto"><div class="no-image-text">No image</div></div>
 		{% endif %}
 	</div>
 </div>

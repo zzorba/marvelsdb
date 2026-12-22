@@ -37,7 +37,7 @@ class DefaultController extends Controller
 		$type = $this->getDoctrine()->getRepository('AppBundle:Type')->findOneBy(['code' => 'hero'], ['id' => 'DESC']);
 		$cards = $this->getDoctrine()->getRepository('AppBundle:Card')->findBy(['type' => $type], ['id' => 'ASC']);
 
-		$date1 = strtotime('2025-06-21');
+		$date1 = strtotime('2026-12-07');
 		$date2 = time();
 
 		$year1 = date('Y', $date1);

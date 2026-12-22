@@ -100,6 +100,7 @@ doctrine:
         entity_managers:
             default:
                 auto_mapping: true
+                class_metadata_factory_name:  AppBundle\Repository\ClassMetadataFactory
                 naming_strategy: doctrine.orm.naming_strategy.underscore
                 dql:
                     string_functions:
@@ -122,13 +123,13 @@ jms_i18n_routing:
     strategy: custom
     hosts:
         en: "%website_url%"
-        es: "es.%website_url%" 
+        es: "es.%website_url%"
         fr: "fr.%website_url%" 
         de: "de.%website_url%" 
         it: "it.%website_url%" 
         ko: "ko.%website_url%" 
     redirect_to_host: true
-    
+
 # Swiftmailer Configuration
 swiftmailer:
     transport: "%mailer_transport%"

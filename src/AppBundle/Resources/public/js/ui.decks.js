@@ -124,8 +124,9 @@ ui.do_action_selection = function do_action_selection(event) {
 	event.stopPropagation();
 	var action_id = $(this).attr('id');
 	var ids = $('input:checked').map(function (index, elt) {
-		return $(elt).data('id');
+		return $(elt).closest('tr').data('id');
 	}).get();
+
 	if(!action_id || !ids.length) return;
 	switch(action_id) {
 		case 'btn-compare': ui.do_diff(ids); break;

@@ -1,1 +1,12 @@
-php app/console app:import:std ../dump/
+#!/bin/sh
+# Import cards, packs, sets etc. from a checkout of
+# https://github.com/zzorba/marvelsdb-json-data
+# Usage: ./import.sh path/to/marvelsdb-json-data
+#   or set JSON_DATA=/path/to/marvelsdb-json-data (e.g. in your shell profile) and leave the argument out.
+# PHP: uses ./php.sh if present (a local wrapper), else `php`; or set PHP=...
+set -e
+cd "$(dirname "$0")"
+[ -n "$PHP" ] || { [ -x ./php.sh ] && PHP=./php.sh || PHP=php; }
+DATA=${1:-$JSON_DATA}
+[ -n "$DATA" ] || { echo "Usage: $0 path/to/marvelsdb-json-data (or set JSON_DATA)" >&2; exit 1; }
+$PHP bin/console app:import:std "$DATA"

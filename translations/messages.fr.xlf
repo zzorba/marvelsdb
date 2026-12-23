@@ -15,7 +15,7 @@
       </trans-unit>
       <trans-unit id="e002169a321adf2814cd157a8dd0ecc5" resname="Decklists">
         <source>Decklists</source>
-        <target>Listes de Decks</target>
+        <target>Decklists</target>
       </trans-unit>
       <trans-unit id="cd81f9f55969c822377f076017bb3484" resname="Cards">
         <source>Cards</source>
@@ -23,7 +23,7 @@
       </trans-unit>
       <trans-unit id="34e80a799d144cfe4af46815e103f017" resname="Reviews">
         <source>Reviews</source>
-        <target>Avis</target>
+        <target>Évaluations</target>
       </trans-unit>
       <trans-unit id="1f4da964f8eab62e96e8cfe406e44364" resname="Rules">
         <source>Rules</source>
@@ -51,71 +51,71 @@
       </trans-unit>
       <trans-unit id="5b388583a8c29ad05de31c7b1ca38146" resname="Willpower">
         <source>Willpower</source>
-        <target>Volonté</target>
+        <target>Willpower</target>
       </trans-unit>
       <trans-unit id="591a90c34f2dc753830b9bd6b5c6c815" resname="Intellect">
         <source>Intellect</source>
-        <target>Intelligence</target>
+        <target>Intellect</target>
       </trans-unit>
       <trans-unit id="30ad1054cf7ad7636a26844a6f782e1f" resname="Combat">
         <source>Combat</source>
-        <target>Lutte</target>
+        <target>Combat</target>
       </trans-unit>
       <trans-unit id="241bb470b0110efc8b5609f7311b0bb1" resname="Agility">
         <source>Agility</source>
-        <target>Agilité</target>
+        <target>Agility</target>
       </trans-unit>
       <trans-unit id="605669cab962bf944d99ce89cf9e58d9" resname="Health">
         <source>Health</source>
-        <target>Vie</target>
+        <target>Health</target>
       </trans-unit>
       <trans-unit id="ad34a9d5d87691c743dc42cbc5e8b783" resname="Sanity">
         <source>Sanity</source>
-        <target>Santé Mentale</target>
+        <target>Sanity</target>
       </trans-unit>
       <trans-unit id="c8b01a3184580b42a0bfbc05d2dab784" resname="Fight">
         <source>Fight</source>
-        <target>Combattre</target>
+        <target>Fight</target>
       </trans-unit>
       <trans-unit id="fcebb8bec493a6678a2758580bee43f9" resname="Evade">
         <source>Evade</source>
-        <target>Échapper à</target>
+        <target>Evade</target>
       </trans-unit>
       <trans-unit id="b9f24e83531326204197015b2f43a93f" resname="Damage">
         <source>Damage</source>
-        <target>Dégât</target>
+        <target>Damage</target>
       </trans-unit>
       <trans-unit id="6dd1b5ddcf2d141fa924bb9207874c6d" resname="Horror">
         <source>Horror</source>
-        <target>Horreur</target>
+        <target>Horror</target>
       </trans-unit>
       <trans-unit id="63af23acea82542bd29f7e5d19361805" resname="Doom">
         <source>Doom</source>
-        <target>Fatalité</target>
+        <target>Doom</target>
       </trans-unit>
       <trans-unit id="60deea80d2e908af97e2c8c0da66949a" resname="Shroud">
         <source>Shroud</source>
-        <target>Valeur Occulte</target>
+        <target>Shroud</target>
       </trans-unit>
       <trans-unit id="140e5f509e8ff4ac1413a3170063af27" resname="Clues">
         <source>Clues</source>
-        <target>Indices</target>
+        <target>Clues</target>
       </trans-unit>
       <trans-unit id="9046fcdec95378ce88a0879ebfc44475" resname="Test Icons">
         <source>Test Icons</source>
-        <target>Icônes de Compétence</target>
+        <target>Test Icons</target>
       </trans-unit>
       <trans-unit id="0557fa923dcee4d0f86b1409f5c2167f" resname="Back">
         <source>Back</source>
-        <target>Back</target>
+        <target>Retour</target>
       </trans-unit>
       <trans-unit id="b7a772bd89d5f4413e9e6373f8dede2d" resname="Your query didn't match any card.">
         <source>Your query didn't match any card.</source>
-        <target>Votre recherche ne correspond à aucune carte.</target>
+        <target>Votre requête ne correspond à aucune carte.</target>
       </trans-unit>
       <trans-unit id="681aa47f963747cc19ec382e0c7944df" resname="Related Cards">
         <source>Related Cards</source>
-        <target>Cartes en relation</target>
+        <target>Cartes associées</target>
       </trans-unit>
       <trans-unit id="d9ed9cfb2b4c0bc9bc7e2208ee80aec0" resname="Member since">
         <source>Member since</source>
@@ -123,19 +123,19 @@
       </trans-unit>
       <trans-unit id="3b8dacebcabd4075dc1dbd89f13a0178" resname="published decklists">
         <source>published decklists</source>
-        <target>listes de decks publiées</target>
+        <target>Decks publiées</target>
       </trans-unit>
       <trans-unit id="55ec6e23814c55c69572b48aafd4faf9" resname="One published decklist">
         <source>One published decklist</source>
-        <target>Une liste de deck publiée</target>
+        <target>Un deck publié</target>
       </trans-unit>
       <trans-unit id="1c5bc0508822392420c374b729785958" resname="published reviews">
         <source>published reviews</source>
-        <target>avis publiés</target>
+        <target>évaluations publiées</target>
       </trans-unit>
       <trans-unit id="f1b4b1a6504086c413e446914bcfee1d" resname="One published reviews">
         <source>One published reviews</source>
-        <target>Un avis publié</target>
+        <target>Une évaluation publiée</target>
       </trans-unit>
       <trans-unit id="8d9bec4f224970e231041639de877092" resname="Reputation">
         <source>Reputation</source>
@@ -143,31 +143,31 @@
       </trans-unit>
       <trans-unit id="8b9c006d512295284b651b36cd6349a6" resname="Something about you">
         <source>Something about you</source>
-        <target>Quelque chose à votre sujet</target>
+        <target>Quelque mots sur vous</target>
       </trans-unit>
       <trans-unit id="ae3ef38738579f5c872777896ac4e8a0" resname="Be notified when a user comments one of your decklists">
         <source>Be notified when a user comments one of your decklists</source>
-        <target>Être notifié quand un utilisateur commente une de vos listes de deck</target>
+        <target>Soyez averti lorsqu'un utilisateur commente l'une de vos listes de deck</target>
       </trans-unit>
       <trans-unit id="d67d9db427c85b89f10737cdc923b611" resname="Be notified when a user also comments a decklist you commented">
         <source>Be notified when a user also comments a decklist you commented</source>
-        <target>Être notifié quand un utilisateur commente une liste de deck que vous avez commentée</target>
+        <target>Soyez averti lorsqu'un utilisateur commente un deck que vous avez commentée</target>
       </trans-unit>
       <trans-unit id="c46d2731d32c14fd9b5b8d6372021d19" resname="Be notified when a user mentions you in a comment">
         <source>Be notified when a user mentions you in a comment</source>
-        <target>Être notifié quand un utilisateur vous mentionne dans un commentaire</target>
+        <target>Soyez averti lorsqu'un utilisateur vous mentionne dans un commentaire</target>
       </trans-unit>
       <trans-unit id="ef54f55d1717398848fc37eb0e1b309f" resname="Share your decks.">
         <source>Share your decks.</source>
-        <target>Partager vos decks.</target>
+        <target>Partagez vos decks.</target>
       </trans-unit>
       <trans-unit id="808fc528a81ffee00ce69ee6c57ce9d6" resname="Select a faction color for your username">
         <source>Select a faction color for your username</source>
-        <target>Sélectionnez une couleur de classe pour votre nom d'utilisateur</target>
+        <target>Sélectionnez une couleur de faction pour votre nom d'utilisateur</target>
       </trans-unit>
       <trans-unit id="c9cc8cce247e49bae79f15173ce97354" resname="Save">
         <source>Save</source>
-        <target>Sauvegarder</target>
+        <target>Sauvegardez</target>
       </trans-unit>
       <trans-unit id="f6039d44b29456b20f8f373155ae4973" resname="Username">
         <source>Username</source>
@@ -176,10 +176,6 @@
       <trans-unit id="ce8ae9da5b7cd6c3df2929543a9af92d" resname="Email">
         <source>Email</source>
         <target>Email</target>
-      </trans-unit>
-      <trans-unit id="f1b7869e146d6dfec49f5eeb69c6de7d" resname="Deck Building">
-        <source>Deck Building</source>
-        <target>Construction de Deck</target>
       </trans-unit>
     </body>
   </file>

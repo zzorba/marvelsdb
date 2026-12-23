@@ -123,7 +123,10 @@ abstract class TranslatableRepository extends ServiceEntityRepository
 	 */
 	protected function getTranslatedQuery(QueryBuilder $qb, $locale = null)
 	{
-		$locale = null === $locale ? $this->defaultLocale : $locale;
+		// Always put the locale in the hint: without one, Gedmo's walker reads
+		// the listener's locale while building the SQL, and the prod query cache
+		// (keyed by hints) would then serve that language's SQL for every locale.
+		$locale = $locale ?? $this->defaultLocale ?? $this->getListenerLocale();
 
 		$query = $qb->getQuery();
 
@@ -140,5 +143,18 @@ abstract class TranslatableRepository extends ServiceEntityRepository
 		);
 
 		return $query;
+	}
+
+	private function getListenerLocale(): ?string
+	{
+		foreach ($this->getEntityManager()->getEventManager()->getAllListeners() as $listeners) {
+			foreach ($listeners as $listener) {
+				if ($listener instanceof TranslatableListener) {
+					return $listener->getListenerLocale();
+				}
+			}
+		}
+
+		return null;
 	}
 }

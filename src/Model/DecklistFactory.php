@@ -8,7 +8,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Helper\DeckValidationHelper;
 use App\Service\Texts;
 use App\Entity\Decklistslot;
-use App\Entity\SideDecklistslot;
 
 class DecklistFactory
 {
@@ -29,7 +28,7 @@ class DecklistFactory
 		if(!$lastPack->getDateRelease() || $lastPack->getDateRelease() > new \DateTime()) {
 			throw new \Exception("You cannot publish this deck yet, because it has unreleased cards.");
 		}
-
+		
 		$problem = $this->deckValidationHelper->findProblem($deck);
 		if($problem) {
 			throw new \Exception('This deck cannot be published  because it is invalid: "'.$this->deckValidationHelper->getProblemLabel($problem).'".');
@@ -53,13 +52,9 @@ class DecklistFactory
 
 		$new_content = json_encode($deck->getSlots()->getContent());
 		$new_signature = md5($new_content);
-
+		
 		$decklist = new Decklist();
 		$decklist->setName($name);
-		$decklist->setXp($deck->getXp());
-		$decklist->setExiles($deck->getExiles());
-		$decklist->setXpSpent($deck->getXpSpent());
-		$decklist->setXpAdjustment($deck->getXpAdjustment());
 		$decklist->setVersion($deck->getVersion());
 		$decklist->setNameCanonical($this->texts->slugify($name) . '-' . $decklist->getVersion());
 		$decklist->setDescriptionMd($descriptionMd);
@@ -68,7 +63,6 @@ class DecklistFactory
 		$decklist->setDateUpdate(new \DateTime());
 		$decklist->setSignature($new_signature);
 		$decklist->setCharacter($deck->getCharacter());
-		$decklist->setTaboo($deck->getTaboo());
 		$decklist->setMeta($deck->getMeta());
 		$decklist->setLastPack($deck->getLastPack());
 		$decklist->setNbVotes(0);
@@ -83,13 +77,6 @@ class DecklistFactory
 			$decklistslot->setDecklist($decklist);
 			$decklist->getSlots()->add($decklistslot);
 		}
-		foreach ($deck->getSideSlots() as $slot) {
-			$decklistslot = new SideDecklistslot();
-			$decklistslot->setQuantity($slot->getQuantity());
-			$decklistslot->setCard($slot->getCard());
-			$decklistslot->setDecklist($decklist);
-			$decklist->getSideSlots()->add($decklistslot);
-		}
 		if (count($deck->getChildren())) {
 			$decklist->setPrecedent($deck->getChildren()[0]);
 		} else {
@@ -100,16 +87,6 @@ class DecklistFactory
 		//$decklist->setParent($deck);
 
 		$deck->setMinorVersion(1);
-
-		// try to connect decks backwards
-		if ($nextDecklist){
-			$decklist->setNextdeck($nextDecklist);
-		}
-
-		if ($deck->getPreviousDeck()){
-			$previousDeckList = $this->createDecklistFromDeck($deck->getPreviousDeck(), $name, $descriptionMd, $decklist);
-			$decklist->setPreviousDeck($previousDeckList);
-		}
 
 		return $decklist;
 	}

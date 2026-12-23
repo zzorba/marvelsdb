@@ -142,13 +142,13 @@ class DeckManager
 			$aspect = $this->doctrine->getRepository(\App\Entity\Faction::class)->findOneBy(['code' => $aspect_code]);
 		}
 
-		$investigator = false;
-		$investigator_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('investigator'));
-		if($investigator_code) {
-			$investigator = $this->doctrine->getRepository(\App\Entity\Card::class)->findOneBy(['code' => $investigator_code]);
+		$hero = false;
+		$hero_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('hero'));
+		if($hero_code) {
+			$hero = $this->doctrine->getRepository(\App\Entity\Card::class)->findOneBy(['code' => $hero_code]);
 		}
 
-		$deck_name = \App\Util\LegacyFilter::sanitizeString($request->query->get('name'));
+		$decklist_name = \App\Util\LegacyFilter::sanitizeString($request->query->get('name'));
 
 		$sort = $request->query->get('sort');
 		$packs = ($request->query->all()['packs'] ?? null);
@@ -165,32 +165,10 @@ class DeckManager
 		$qb = $this->getQueryBuilder();
 		$joinTables = [];
 
-		if($investigator) {
-			$duplicates = [];
-			if ($investigator->getDuplicates()) {
-				foreach ($investigator->getDuplicates() as $duplicate) {
-					$duplicates[] = $duplicate->getCode();
-				}
-			}
-			if ($investigator->getDuplicateOf()) {
-				$duplicates[] = $investigator->getDuplicateOf()->getCode();
-			}
-			if ($investigator->getAlternates()) {
-				foreach ($investigator->getAlternates() as $duplicate) {
-					$duplicates[] = $duplicate->getCode();
-				}
-			}
-			if ($investigator->getAlternateOf()) {
-				$duplicates[] = $investigator->getAlternateOf()->getCode();
-			}
-			$qb->innerJoin('d.character', "investigator");
-			if ($duplicates && count($duplicates) > 0) {
-				$qb->andWhere("investigator.code IN (:investigator)");
-				$qb->setParameter("investigator", array_merge([$investigator->getCode()], $duplicates));
-			} else {
-				$qb->andWhere("investigator.code = :investigator");
-				$qb->setParameter("investigator", $investigator->getCode());
-			}
+		if($hero) {
+			$qb->innerJoin('d.character', "hero");
+			$qb->andWhere("hero.code = :hero");
+			$qb->setParameter("hero", $hero->getCode());
 		}
 
 		$tag = \App\Util\LegacyFilter::sanitizeString($request->query->get('tag'));
@@ -199,9 +177,14 @@ class DeckManager
 			$qb->setParameter("tags", '%'.$tag.'%');
 		}
 
-		if(!empty($deck_name)) {
+		if(!empty($aspect)) {
+			$qb->andWhere('d.meta like :aspect');
+			$qb->setParameter('aspect', "%".$aspect->getCode()."%");
+		}
+
+		if(! empty($decklist_name)) {
 			$qb->andWhere('d.name like :deckname');
-			$qb->setParameter('deckname', "%$deck_name%");
+			$qb->setParameter('deckname', "%$decklist_name%");
 		}
 		if(!empty($cards_code) || !empty($packs)) {
 			if (!empty($cards_code) ) {

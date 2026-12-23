@@ -7,7 +7,6 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Asset\Packages;
-// use Symfony\Bundle\FrameworkBundle\Templating\Helper\AssetsHelper;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use App\Helper\DeckValidationHelper;
 use App\Routing\LocaleUrlGenerator;
@@ -41,41 +40,22 @@ class CardsData
 	public function replaceSymbols($text)
 	{
 		static $displayTextReplacements = [
-			'[eldersign]' => '<span class="icon-eldersign" title="Elder Sign"></span>',
-			'[elder_sign]' => '<span class="icon-elder_sign" title="Elder Sign"></span>',
-			'[cultist]' => '<span class="icon-cultist" title="Cultist"></span>',
-			'[tablet]' => '<span class="icon-tablet" title="Tablet"></span>',
-			'[elder_thing]' => '<span class="icon-elder_thing" title="Elder Thing"></span>',
-			'[auto_fail]' => '<span class="icon-auto_fail" title="Auto Fail"></span>',
-			'[fail]' => '<span class="icon-auto_fail" title="Auto Fail"></span>',
-			'[skull]' => '<span class="icon-skull" title="Skull"></span>',
-			'[reaction]' => '<span class="icon-reaction" title="Reaction"></span>',
-			'[action]' => '<span class="icon-action" title="Action"></span>',
-			'[lightning]' => '<span class="icon-lightning" title="Fast Action"></span>',
-			'[fast]' => '<span class="icon-lightning" title="Fast Action"></span>',
-			'[free]' => '<span class="icon-lightning" title="Fast Action"></span>',
-			'[willpower]' => '<span class="icon-willpower" title="Willpower"></span>',
-			'[intellect]' => '<span class="icon-intellect" title="Intellect"></span>',
-			'[combat]' => '<span class="icon-combat" title="Combat"></span>',
-			'[agility]' => '<span class="icon-agility" title="Agility"></span>',
-			'[wild]' => '<span class="icon-wild" title="Any Skill"></span>',
-			'[guardian]' => '<span class="icon-guardian" title="Guardian"></span>',
-			'[survivor]' => '<span class="icon-survivor" title="Survivor"></span>',
-			'[rogue]' => '<span class="icon-rogue" title="Rogue"></span>',
-			'[seeker]' => '<span class="icon-seeker" title="Seeker"></span>',
-			'[mystic]' => '<span class="icon-mystic" title="Mystic"></span>',
-			'[neutral]' => '<span class="icon-neutral" title="Neutral">Neutral</span>',
-			'[per_investigator]' => '<span class="icon-per_investigator" title="Per Investigator"></span>',
-			'[bless]' => '<span class="icon-bless" title="Bless"></span>',
-			'[curse]' => '<span class="icon-curse" title="Curse"></span>',
-			'[frost]' => '<span class="icon-frost" title="frost"></span>',
-			'[seal_a]' => '<span class="icon-seal_a" title="Seal A"></span>',
-			'[seal_b]' => '<span class="icon-seal_b" title="Seal B"></span>',
-			'[seal_c]' => '<span class="icon-seal_c" title="Seal C"></span>',
-			'[seal_d]' => '<span class="icon-seal_d" title="Seal D"></span>',
-			'[seal_e]' => '<span class="icon-seal_e" title="Seal E"></span>'
+			'[physical]' => '<span class="icon-physical" title="Physical"></span>',
+			'[energy]' => '<span class="icon-energy" title="Energy"></span>',
+			'[wild]' => '<span class="icon-wild" title="Wild"></span>',
+			'[mental]' => '<span class="icon-mental" title="Mental"></span>',
+			'[per_group]' => '<span class="icon-per_group" title="Per-Group"></span>',
+			'[per_hero]' => '<span class="icon-per_hero" title="Per-Hero"></span>',
+			'[cost]' => '<span class="icon-cost" title="Cost"></span>',
+			'[unique]' => '<span class="icon-unique" title="Unique"></span>',
+			'[star]' => '<span class="icon-star" title="Star"></span>',
+			'[boost]' => '<span class="icon-boost" title="Boost"></span>',
+			'[crisis]' => '<span class="icon-crisis" title="Crisis"></span>',
+			'[acceleration]' => '<span class="icon-acceleration" title="Acceleration"></span>',
+			'[amplify]' => '<span class="icon-amplify" title="Amplify"></span>',
+			'[hazard]' => '<span class="icon-hazard" title="Hazard"></span>'
 		];
-		$text = preg_replace("/\[\[([^\]]+)\]\]/", '<b><i>${1}</i></b>', $text ?? '');
+		$text = preg_replace("/\[\[([^\]]+)\]\]/", '<b class="card-traits"><i>${1}</i></b>', $text ?? '');
 		return str_replace(array_keys($displayTextReplacements), array_values($displayTextReplacements), $text);
 	}
 
@@ -127,12 +107,13 @@ class CardsData
 		return implode(array_map(function ($l) { return "<p>$l</p>"; }, preg_split('/[\r\n]+/', $text)));
 	}
 
-	public function allsetsnocycledata()
+	public function allsetsdata()
 	{
-		$list_packs = $this->doctrine->getRepository(\App\Entity\Pack::class)->findBy(array(), array("dateRelease" => "ASC", "position" => "ASC"));
+		$list_packs = $this->doctrine->getRepository(\App\Entity\Pack::class)->findBy(array(), array("position" => "ASC", "dateRelease" => "ASC"));
 		$packs = array();
 		foreach($list_packs as $pack) {
-			$real = count($pack->getCards());
+			// Counting with $pack->getCards() would load every card of every pack.
+			$real = (int) ($this->cardCountsByPack()[$pack->getId()] ?? 0);
 			$max = $pack->getSize();
 			$packs[] = array(
 					"name" => $pack->getName(),
@@ -160,56 +141,6 @@ class CardsData
 		return $this->cardCountsByPack;
 	}
 
-	public function allsetsdata($replaced = false)
-	{
-		$list_cycles = $this->doctrine->getRepository(\App\Entity\Cycle::class)->findAll();
-		// Counting with $pack->getCards() would load every card of every pack.
-		$counts = $this->cardCountsByPack();
-		$cycles = array();
-		foreach($list_cycles as $cycle) {
-			$packs = array();
-			$sreal=0; $smax = 0;
-			foreach($cycle->getPacks() as $pack) {
-				if ($pack->getReplaced() != $replaced){
-					continue;
-				}
-				$real = (int) ($counts[$pack->getId()] ?? 0);
-				$sreal += $real;
-				$max = $pack->getSize();
-				$smax += $max;
-				$packs[] = array(
-						"name" => $pack->getName(),
-						"code" => $pack->getCode(),
-						"replaced" => $pack->getReplaced(),
-						"available" => $pack->getDateRelease() ? $pack->getDateRelease()->format('Y-m-d') : '',
-						"known" => intval($real),
-						"total" => $max,
-						"url" => $this->router->generate('cards_list', array('pack_code' => $pack->getCode()), UrlGeneratorInterface::ABSOLUTE_URL),
-						"search" => "e:".$pack->getCode()
-				);
-			}
-			if (count($packs) == 0){
-				continue;
-			}
-			if($cycle->getSize() === 1) {
-				$cycles[] = $packs[0];
-			}
-			else {
-				$cycles[] = array(
-						"name" => $cycle->getName(),
-						"code" => $cycle->getCode(),
-						"known" => intval($sreal),
-						"total" => $smax,
-						"url" => $this->router->generate('cards_cycle', array('cycle_code' => $cycle->getCode()), UrlGeneratorInterface::ABSOLUTE_URL),
-						"search" => 'c:'.$cycle->getCode(),
-						"packs" => $packs,
-				);
-			}
-		}
-		return $cycles;
-	}
-
-
 	public function getPrimaryFactions()
 	{
 		$factions = $this->doctrine->getRepository(\App\Entity\Faction::class)->findPrimaries();
@@ -223,24 +154,22 @@ class CardsData
 		// construction de la requete sql
 		$repo = $this->doctrine->getRepository(\App\Entity\Card::class);
 		$qb = $repo->createQueryBuilder('c');
-		$qb->select('c', 'p', 'y', 't', 'b', 'm', 'l', 'f', 'f2', 'f3')
-		    ->leftJoin('c.pack', 'p')
-			->leftJoin('p.cycle', 'y')
+		$qb->select('c', 'p', 't', 'b', 'm', 'l', 'f', 'f2')
+				->leftJoin('c.pack', 'p')
 			->leftJoin('c.type', 't')
 			->leftJoin('c.subtype', 'b')
-			->leftJoin('c.encounter', 'm')
+			->leftJoin('c.card_set', 'm')
 			->leftJoin('c.linked_to', 'l')
 			->leftJoin('c.faction', 'f')
-			->leftJoin('c.faction2', 'f2')
-			->leftJoin('c.faction3', 'f3');
+			->leftJoin('c.faction2', 'f2');
 		$qb2 = null;
 		$qb3 = null;
 		if ($encounter === "encounter"){
-			$qb->andWhere("(c.encounter IS NOT NULL)");
+			$qb->andWhere("(f.code = 'encounter')");
 		}else if ($encounter === true || $encounter === "1"){
 			//$qb->andWhere("(c.encounter IS NULL)");
 		}else {
-			$qb->andWhere("(c.encounter IS NULL)");
+			$qb->andWhere("(f.code != 'encounter')");
 		}
 		$qb->andWhere("c.hidden is null or c.hidden = false");
 
@@ -255,27 +184,18 @@ class CardsData
 			switch($searchType)
 			{
 				case 'special':{
-					// for now this is just parsing the investigator special requirements and then making it a query magically somehow
+					// for now this is just parsing the hero special requirements and then making it a query magically somehow
 					$card_code = $condition[0];
 					$card = $this->doctrine->getRepository(\App\Entity\Card::class)->findOneBy(array("code" => $card_code));
 					if ($card && $card->getDeckOptions()){
 						$where = [];
 						// parse the json options
 						$json_options = json_decode($card->getDeckOptions());
-						foreach ($json_options as $key => $option){
-							// if they have a choice, assume all possible choices
-							if(isset($option->option_select)) {
-								foreach ($option->option_select as $choice){
-									$json_options[] = $choice;
-								}
-								unset($json_options[$key]);
-							}
-						}
 						$nots = [];
 						foreach ($json_options as $option){
 							$sub_where = [];
 							if (isset($option->faction)){
-								$sub_where[] = " (f.code IN ('".implode("','",$option->faction)."') OR f2.code IN ('".implode("','",$option->faction)."') OR f3.code IN ('".implode("','",$option->faction)."')) ";
+								$sub_where[] = " f.code IN ('".implode("','",$option->faction)."')";
 							}
 							if (isset($option->type)){
 								$sub_where[] = " t.code IN ('".implode("','",$option->type)."')";
@@ -284,7 +204,7 @@ class CardsData
 								// for traits it is string match
 								$trait_or = [];
 								foreach($option->trait as $trait){
-									$trait_or[] = " c.realTraits LIKE '%".$trait.".%' ";
+									$trait_or[] = " c.traits LIKE '%".$trait.".%' ";
 								}
 								$sub_where[] = " ( ".implode(" OR ", $trait_or). " ) ";
 							}
@@ -320,8 +240,9 @@ class CardsData
 							}
 							$where[] = implode(" AND ", $sub_where);
 						}
-						$where_string = "(".implode(" OR ", $where).") AND c.encounter IS NULL";
-						if (count($nots) > 0){
+						$where_string = "(".implode(" OR ", $where).")";
+						// " AND c.encounter IS NULL";
+						if (count($nots) > 0) {
 							$where_string .= " AND ".implode(" AND ", $nots);
 						}
 						$qb->andWhere($where_string);
@@ -350,21 +271,6 @@ class CardsData
 				{
 					switch($searchCode)
 					{
-						case 'y': // cycle
-						{
-							$or = [];
-							foreach($condition as $arg) {
-								switch($operator) {
-									case ':': $or[] = "(y.position = ?$i)"; break;
-									case '!': $or[] = "(y.position != ?$i)"; break;
-									case '<': $or[] = "(y.position < ?$i)"; break;
-									case '>': $or[] = "(y.position > ?$i)"; break;
-								}
-								$qb->setParameter($i++, $arg);
-							}
-							$qb->andWhere(implode($operator == '!' ? " and " : " or ", $or));
-							break;
-						}
 						default:
 						{
 							$or = [];
@@ -392,26 +298,7 @@ class CardsData
 							$or = [];
 							foreach($condition as $arg) {
 								switch($operator) {
-									case ':':
-										$subQb = $this->doctrine->getRepository(\App\Entity\Pack::class)->createQueryBuilder('subp');
-										$subQb->select('subp.reprintPacks, subp.reprintType')->where('subp.code = ?1');
-										// just get the result now
-										$subQb->setParameter(1, $arg);
-
-										$result = $subQb->getQuery()->getOneOrNullResult();
-										$reprintPacks = $result ? $result['reprintPacks'] : null;
-										$reprintType = $result ? $result['reprintType'] : null;
-
-										$or[] = 'p.code = ?' . ($i+1) . ' OR p.code IN (?' . ($i) . ')';
-										$qb->setParameter($i++, $reprintPacks);
-
-										if ($reprintType == "campaign") {
-											$qb->andWhere("(c.encounter IS NOT NULL)");
-										} else if ($reprintType == "player") {
-											$qb->andWhere("(c.encounter IS NULL)");
-										}
-
-										break;
+									case ':': $or[] = "(p.code = ?$i)"; break;
 									case '!': $or[] = "(p.code != ?$i)"; break;
 									case '<':
 										if(!isset($qb2)) {
@@ -436,8 +323,8 @@ class CardsData
 							$or = [];
 							foreach($condition as $arg) {
 								switch($operator) {
-									case ':': $or[] = "(f.code = ?$i)"; $or[] = "(f2.code = ?$i)"; $or[] = "(f3.code = ?$i)";break;
-									case '!': $or[] = "(f.code != ?$i)"; $or[] = "(f2.code != ?$i)"; $or[] = "(f3.code != ?$i)"; break;
+									case ':': $or[] = "(f.code = ?$i)"; $or[] = "(f2.code = ?$i)";break;
+									case '!': $or[] = "(f.code != ?$i)"; $or[] = "(f2.code != ?$i)"; break;
 								}
 								$qb->setParameter($i++, $arg);
 							}
@@ -587,10 +474,10 @@ class CardsData
 			return;
 		}
 		switch($sortorder) {
-			case 'set': $qb->orderBy('y.position')->addOrderBy('p.position')->addOrderBy('c.position'); break;
+			case 'set': $qb->orderBy('p.position')->addOrderBy('c.position'); break;
 			case 'faction': $qb->orderBy('c.faction')->addOrderBy('c.type'); break;
 			case 'type': $qb->orderBy('c.type')->addOrderBy('c.faction'); break;
-			case 'cost': $qb->orderBy('c.type')->addOrderBy('c.cost'); break;
+			case 'cost': $qb->orderBy('c.cost')->addOrderBy('c.type'); break;
 		}
 		$qb->addOrderBy('c.name');
 		$qb->addOrderBy('c.code');
@@ -605,50 +492,56 @@ class CardsData
 	 * @param string $api
 	 * @return multitype:multitype: string number mixed NULL unknown
 	 */
-	public function getCardInfo($card, $api = false, $bonded_cards = [], $locale = null)
+	public function getCardInfo($card, $api = false, $locale = null)
 	{
-    $cardinfo = [];
-    $metadata = $this->doctrine->getManager()->getClassMetadata('App\Entity\Card');
-    $fieldNames = $metadata->getFieldNames();
-    $associationMappings = $metadata->getAssociationMappings();
+		$cardinfo = [];
 
-    foreach($associationMappings as $fieldName => $associationMapping)
-    {
-			$getter = str_replace(' ', '', ucwords(str_replace('_', ' ', "get_$fieldName")));
+		$metadata = $this->doctrine->getManager()->getClassMetadata(\App\Entity\Card::class);
+		$fieldNames = $metadata->getFieldNames();
+		$associationMappings = $metadata->getAssociationMappings();
+
+		foreach($associationMappings as $fieldName => $associationMapping)
+		{
 			if($associationMapping['isOwningSide']) {
+				$getter = str_replace(' ', '', ucwords(str_replace('_', ' ', "get_$fieldName")));
 				$associationEntity = $card->$getter();
-    		if(!$associationEntity) continue;
+				if(!$associationEntity) continue;
 
-  			$cardinfo[$fieldName.'_code'] = $associationEntity->getCode();
-  			$cardinfo[$fieldName.'_name'] = $associationEntity->getName();
-    	}
-    }
-    foreach($fieldNames as $fieldName)
-    {
-    	$getter = str_replace(' ', '', ucwords(str_replace('_', ' ', "get_$fieldName")));
-    	$value = $card->$getter();
-		switch($metadata->getTypeOfField($fieldName)) {
-			case 'datetime':
-			case 'date':
-				if ($fieldName != 'errataDate' || !$value) {
-					continue 2;
+				$cardinfo[$fieldName.'_code'] = $associationEntity->getCode();
+				$cardinfo[$fieldName.'_name'] = $associationEntity->getName();
+				if ($fieldName == "card_set") {
+					$cardinfo[$fieldName.'_type_name_code'] = $associationEntity->getCardSetType()->getCode();
+					$cardinfo[$fieldName.'_parent_code'] = $associationEntity->getParentCode();
 				}
-				break;
-			case 'boolean':
-				$value = (boolean) $value;
-				break;
+				if ($fieldName == "pack") {
+					$cardinfo[$fieldName.'_legacy'] = $associationEntity->getLegacy();
+					$cardinfo[$fieldName.'_wave'] = $associationEntity->getWave();
+				}
+			}
 		}
-		$fieldName = ltrim(strtolower(preg_replace('/[A-Z]/', '_$0', $fieldName)), '_');
-    	$cardinfo[$fieldName] = $value;
-    }
+
+		foreach($fieldNames as $fieldName)
+		{
+			$getter = str_replace(' ', '', ucwords(str_replace('_', ' ', "get_$fieldName")));
+			$value = $card->$getter();
+			switch($metadata->getTypeOfField($fieldName)) {
+				case 'datetime':
+				case 'date':
+					continue 2;
+					break;
+				case 'boolean':
+					$value = (boolean) $value;
+					break;
+			}
+			$fieldName = ltrim(strtolower(preg_replace('/[A-Z]/', '_$0', $fieldName)), '_');
+			$cardinfo[$fieldName] = $value;
+		}
 
 		if ($locale && $api){
 			$cardinfo['url'] = $this->localeUrlGenerator->generate('cards_zoom', array('card_code' => $card->getCode()), $locale, true);
 		} else {
 			$cardinfo['url'] = $this->router->generate('cards_zoom', array('card_code' => $card->getCode()), UrlGeneratorInterface::ABSOLUTE_URL);
 		}
-		$cardinfo['url'] = str_replace("http://", "https://", $cardinfo['url']);
-
 		$imageurl = $this->assets_helper->getUrl('bundles/cards/'.$card->getCode().'.png');
 		$imagepath= $this->publicDir . preg_replace('/\?.*/', '', $imageurl);
 		if(file_exists($imagepath)) {
@@ -659,11 +552,20 @@ class CardsData
 			if(file_exists($imagepath)) {
 				$cardinfo['imagesrc'] = $imageurl;
 			} else {
-				$cardinfo['imagesrc'] = null;
+				$imageurl = $this->assets_helper->getUrl('bundles/cards/'.$card->getCode().'a.jpg');
+				$imagepath= $this->rootDir . '/../web' . preg_replace('/\?.*/', '', $imageurl);
+				if(file_exists($imagepath)) {
+					$cardinfo['imagesrc'] = $imageurl;
+				} else {
+					$cardinfo['imagesrc'] = null;
+				}
 			}
 		}
 
 		if(isset($cardinfo['encounter_code']) && $cardinfo['encounter_code']) {
+			$cardinfo['spoiler'] = 1;
+		}
+		if(isset($cardinfo['faction_code']) && $cardinfo['faction_code'] == "encounter") {
 			$cardinfo['spoiler'] = 1;
 		}
 
@@ -682,42 +584,27 @@ class CardsData
 				}
 			}
 		}else {
+			$cardinfo['backimagesrc'] = null;
 			$cardinfo['double_sided'] = false;
 		}
 
 		if (isset($cardinfo['linked_to_code']) && $cardinfo['linked_to_code']){
 			$cardinfo['linked_card'] = $this->getCardInfo($card->getLinkedTo());
-			if ($card->getLinkedTo() && $card->getLinkedTo()->getEncounter()) {
-				$cardinfo['spoiler'] = 1;
-			}
 		}
 
 		if($api) {
 			unset($cardinfo['id']);
-			if (!$cardinfo['hidden']) {
-				unset($cardinfo['hidden']);
-			}
-			if (!$cardinfo['exile']) {
-				unset($cardinfo['exile']);
-			}
-			if (!$cardinfo['clues_fixed']) {
-				unset($cardinfo['clues_fixed']);
-			}
 			if (isset($cardinfo['deck_requirements']) && $cardinfo['deck_requirements']){
-				$cardinfo['deck_requirements'] = $this->deckValidationHelper->parseReqString($cardinfo['deck_requirements']);
+				$cardinfo['deck_requirements'] = json_decode($cardinfo['deck_requirements']);
+			}
+			if (isset($cardinfo['meta']) && $cardinfo['meta']){
+				$cardinfo['meta'] = json_decode($cardinfo['meta']);
 			}
 			if (isset($cardinfo['deck_options']) && $cardinfo['deck_options']){
 				$cardinfo['deck_options'] = json_decode($cardinfo['deck_options']);
 			}
-			if (isset($cardinfo['customization_options']) && $cardinfo['customization_options']){
-				$cardinfo['customization_options'] = json_decode($cardinfo['customization_options']);
-			}
 			if (isset($cardinfo['restrictions']) && $cardinfo['restrictions']){
 				$cardinfo['restrictions'] = $this->deckValidationHelper->parseReqString($cardinfo['restrictions']);
-			}
-			// if we have preloaded the bonded cards, add them here
-			if (isset($bonded_cards) && isset($bonded_cards[$card->getCode()]) && count($bonded_cards[$card->getCode()]) > 0) {
-				$cardinfo['bonded_cards'] = $bonded_cards[$card->getCode()];
 			}
 			if ($card->getDuplicates()) {
 				$dupes = $card->getDuplicates();
@@ -725,15 +612,6 @@ class CardsData
 					$cardinfo['duplicated_by'] = [];
 					foreach($dupes as $duplicate) {
 						$cardinfo['duplicated_by'][] = $duplicate->getCode();
-					}
-				}
-			}
-			if ($card->getAlternates()) {
-				$dupes = $card->getAlternates();
-				if (count($dupes) > 0) {
-					$cardinfo['alternated_by'] = [];
-					foreach($dupes as $duplicate) {
-						$cardinfo['alternated_by'][] = $duplicate->getCode();
 					}
 				}
 			}
@@ -745,50 +623,25 @@ class CardsData
 				$cardinfo['back_text'] = $this->replaceSymbols($cardinfo['back_text']);
 				$cardinfo['back_text'] = $this->splitInParagraphs($cardinfo['back_text']);
 			}
-			if (isset($cardinfo['customization_text'])){
-				$cardinfo['customization_text'] = $this->replaceSymbols($cardinfo['customization_text']);
-				$cardinfo['customization_text'] = $this->splitInParagraphs($cardinfo['customization_text']);
-			}
 			if (isset($cardinfo['deck_requirements']) && $cardinfo['deck_requirements']){
-				$cardinfo['deck_requirements'] = $this->deckValidationHelper->parseReqString($cardinfo['deck_requirements']);
+				$cardinfo['deck_requirements'] = json_decode($cardinfo['deck_requirements']);
+			}
+			if (isset($cardinfo['meta']) && $cardinfo['meta']){
+				$cardinfo['meta'] = json_decode($cardinfo['meta']);
 			}
 			if (isset($cardinfo['deck_options']) && $cardinfo['deck_options']){
 				$cardinfo['deck_options'] = $this->deckValidationHelper->parseReqString($cardinfo['deck_options']);
-			}
-			if (isset($cardinfo['customization_options']) && $cardinfo['customization_options']){
-				$cardinfo['customization_options'] = $this->deckValidationHelper->parseReqString($cardinfo['customization_options']);
 			}
 			if (isset($cardinfo['restrictions']) && $cardinfo['restrictions']){
 				$cardinfo['restrictions'] = $this->deckValidationHelper->parseReqString($cardinfo['restrictions']);
 			}
 			$cardinfo['flavor'] = $this->replaceSymbols($cardinfo['flavor']);
-			if(isset($cardinfo['bonded_to']) && $cardinfo['bonded_count']) {
-				// fetch the bonded cards
-				$bonded_cards = $this->doctrine->getRepository(\App\Entity\Card::class)->findBy(['realName' => $cardinfo['bonded_to']]);
-				if ($bonded_cards && count($bonded_cards) > 0) {
-					$cardinfo['bonded_cards'] = $bonded_cards;
-				}
-			} else {
-				$bonded_cards = $this->doctrine->getRepository(\App\Entity\Card::class)->findBy(['bondedTo' => $cardinfo['real_name']]);
-				if ($bonded_cards && count($bonded_cards) > 0) {
-					$cardinfo['bonded_cards'] = $bonded_cards;
-				}
-			}
 			if ($card->getDuplicates()) {
 				$dupes = $card->getDuplicates();
 				if (count($dupes) > 0) {
 					$cardinfo['duplicated_by'] = [];
 					foreach($dupes as $duplicate) {
-						$cardinfo['duplicated_by'][] = $duplicate;
-					}
-				}
-			}
-			if ($card->getAlternates()) {
-				$dupes = $card->getAlternates();
-				if (count($dupes) > 0) {
-					$cardinfo['alternated_by'] = [];
-					foreach($dupes as $duplicate) {
-						$cardinfo['alternated_by'][] = $duplicate;
+						$cardinfo['duplicated_by'][] = $duplicate->getCode();
 					}
 				}
 			}
@@ -833,7 +686,7 @@ class CardsData
 				$etat=2;
 			} else {
 				if( preg_match('/^"([^"]*)"(.*)/u', $query, $match) // jeton "texte libre entre guillements"
-				 || preg_match('/^([_\p{L}\p{N}\-\&]+)(.*)/u', $query, $match) // jeton "texte autorisé sans guillements"
+				 || preg_match('/^([_\p{L}\p{N}\.\-\&]+)(.*)/u', $query, $match) // jeton "texte autorisé sans guillements"
 				) {
 					if(($etat == 2 && count($cond)==2) || $etat == 3) {
 						$cond[] = $match[1];
@@ -897,7 +750,7 @@ class CardsData
 					return ($l[0] ? $l[0].$l[1] : "")
 					. implode("|", array_map(
 							function ($s) {
-								return preg_match("/^[\p{L}\p{N}\-\&]+$/u", $s) ?$s : "\"$s\"";
+								return preg_match("/^[\p{L}\p{N}\.\-\&]+$/u", $s) ?$s : "\"$s\"";
 							},
 							array_slice($l, 2)
 					));
@@ -906,88 +759,61 @@ class CardsData
 		));
 	}
 
-    public function get_reviews($card)
-    {
-        $reviews = $this->doctrine->getRepository(\App\Entity\Review::class)->findBy(array('card' => $card, 'faq' => false, 'question' => false), array('nbVotes' => 'DESC'));
+		public function get_reviews($card)
+		{
+				$reviews = $this->doctrine->getRepository(\App\Entity\Review::class)->findBy(array('card' => $card, 'faq' => false, 'question' => false), array('nbVotes' => 'DESC'));
 
-        $response = $reviews;
+				$response = $reviews;
 
-        return $response;
-    }
-
-    public function get_faqs($card)
-    {
-        $reviews = $this->doctrine->getRepository(\App\Entity\Review::class)->findBy(array('card' => $card, 'faq' => true), array('nbVotes' => 'DESC'));
-
-        $response = $reviews;
-
-        return $response;
-    }
-
-    public function get_questions($card)
-    {
-        $reviews = $this->doctrine->getRepository(\App\Entity\Review::class)->findBy(array('card' => $card, 'question' => true), array('nbVotes' => 'DESC'));
-
-        $response = $reviews;
-
-        return $response;
-    }
-
-    public function get_related($card)
-    {
-        $cards = $this->doctrine->getRepository(\App\Entity\Card::class)->findBy(array('realName' => $card->getRealName(), 'hidden' => false), array('position' => 'ASC'));
-
-        $response = $cards;
-
-        return $response;
+				return $response;
 		}
 
-		public function get_investigator_cards($card)
-    {
-			$cardsToFind = [];
-			$deck_requirements = $this->deckValidationHelper->parseReqString($card->getDeckRequirements());
-			if ($deck_requirements){
-				foreach($deck_requirements['card'] as $card_code){
-					if ($card_code){
-						$cardsToFind = array_merge($cardsToFind, $card_code);
-					}
+		public function get_faqs($card)
+		{
+				$reviews = $this->doctrine->getRepository(\App\Entity\Review::class)->findBy(array('card' => $card, 'faq' => true), array('nbVotes' => 'DESC'));
+
+				$response = $reviews;
+
+				return $response;
+		}
+
+		public function get_questions($card)
+		{
+				$reviews = $this->doctrine->getRepository(\App\Entity\Review::class)->findBy(array('card' => $card, 'question' => true), array('nbVotes' => 'DESC'));
+
+				$response = $reviews;
+
+				return $response;
+		}
+
+		public function get_related($card)
+		{
+				$cards = $this->doctrine->getRepository(\App\Entity\Card::class)->findBy(array('realName' => $card->getRealName()), array('position' => 'ASC'));
+
+				$response = $cards;
+
+				return $response;
+		}
+
+		public function getDistinctTraits()
+		{
+			/**
+			 * @var $em \Doctrine\ORM\EntityManager
+			 */
+			$em = $this->doctrine->getManager();
+			$qb = $em->createQueryBuilder();
+			$qb->from(\App\Entity\Card::class, 'c');
+			$qb->select('c.traits');
+			$qb->distinct();
+			$result = $qb->getQuery()->getResult();
+
+			$traits = [];
+			foreach($result as $card) {
+				$subs = explode('.', $card["traits"]);
+				foreach($subs as $sub) {
+					$traits[trim($sub)] = 1;
 				}
 			}
-			$cards = $this->doctrine->getRepository(\App\Entity\Card::class)->findBy(array('code' => $cardsToFind, 'hidden' => false), array('pack' => 'ASC', 'position' => 'ASC', 'encounter' => 'ASC',));
 
-			return $cards;
 		}
-
-
-
-		public function get_bonded($card)
-    {
-        $cards = $card->getBondedFrom();
-
-        $response = $cards;
-
-        return $response;
-    }
-
-    public function getDistinctTraits()
-    {
-    	/**
-    	 * @var $em \Doctrine\ORM\EntityManager
-    	 */
-    	$em = $this->doctrine->getManager();
-    	$qb = $em->createQueryBuilder();
-    	$qb->from('App\Entity\Card', 'c');
-    	$qb->select('c.traits');
-    	$qb->distinct();
-    	$result = $qb->getQuery()->getResult();
-
-    	$traits = [];
-    	foreach($result as $card) {
-    		$subs = explode('.', $card["traits"]);
-    		foreach($subs as $sub) {
-    			$traits[trim($sub)] = 1;
-    		}
-    	}
-
-    }
 }

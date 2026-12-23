@@ -5,11 +5,20 @@ namespace App\Service;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Deck;
 use App\Entity\Deckslot;
-use App\Entity\SideDeckSlot;
 use Psr\Log\LoggerInterface;
 use App\Entity\Deckchange;
 use App\Helper\DeckValidationHelper;
 use App\Helper\AgendaHelper;
+
+function Uuid() {
+	if (function_exists('com_create_guid') === true)
+					return trim(com_create_guid(), '{}');
+
+	$data = openssl_random_pseudo_bytes(16);
+	$data[6] = chr(ord($data[6]) & 0x0f | 0x40); // set version to 0100
+	$data[8] = chr(ord($data[8]) & 0x3f | 0x80); // set bits 6-7 to 10
+	return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
+}
 
 class Decks
 {
@@ -51,7 +60,7 @@ class Decks
 	 * @param unknown $content
 	 * @param unknown $source_deck
 	 */
-	public function saveDeck($user, $deck, $decklist_id, $name, $faction, $description, $meta, $tags, $content, $source_deck, $problem="", $ignored=false, $side=false)
+	public function saveDeck($user, $deck, $decklist_id, $name, $faction, $description, $tags, $content, $source_deck, $problem="", $ignored=false)
 	{
 		$deck_content = [ ];
 
@@ -60,7 +69,9 @@ class Decks
 			if ($decklist)
 				$deck->setParent ( $decklist );
 		}
-
+		if (!$deck->getUuid()) {
+			$deck->setUuid(Uuid());
+		}
 		$deck->setName ( $name );
 		$deck->setCharacter ( $faction );
 		$deck->setDescriptionMd ( $description );
@@ -80,12 +91,8 @@ class Decks
 			if (! $latestPack) {
 				$latestPack = $pack;
 			} else {
-				if ($latestPack->getCycle ()->getPosition () < $pack->getCycle ()->getPosition ()) {
+				if ($latestPack->getPosition () < $pack->getPosition ()) {
 					$latestPack = $pack;
-				} else {
-					if ($latestPack->getCycle ()->getPosition () == $pack->getCycle ()->getPosition () && $latestPack->getPosition () < $pack->getPosition ()) {
-						$latestPack = $pack;
-					}
 				}
 			}
 			$cards [$card_code] = $card;
@@ -104,56 +111,13 @@ class Decks
 		$this->doctrine->persist ( $deck );
 
 		// on the deck content
+
 		if ($source_deck) {
 			// compute diff between current content and saved content
 			list ( $listings ) = $this->diff->diffContents ( array (
 					$content,
 					$source_deck->getSlots()->getContent()
 			) );
-
-			$has_meta_change = false;
-			// Look for changes to customized cards in the meta on this upgrade.
-			// You aren't allowed to remove any, so we ignore those for now.
-			if ($meta) {
-				$old_meta = json_decode($source_deck->getMeta(), true);
-				$new_meta = json_decode($meta, true);
-				$meta_add = json_decode("{}", true);
-				$meta_remove = json_decode("{}", true);
-				if ($old_meta != $new_meta) {
-					foreach ($new_meta as $key => $value) {
-						if (substr($key, 0, 4) == "cus_") {
-							$new_value = explode(',', $value);
-							if (isset($old_meta[$key])) {
-								$old_value = explode(',', $old_meta[$key]);
-								$added_entries = array_diff($new_value, $old_value);
-								if (count($added_entries)) {
-									$meta_add[substr($key, 4)] = implode(',', $added_entries);
-									$has_meta_change = true;
-								}
-								$removed_entries = array_diff($old_value, $new_value);
-								if (count($removed_entries)) {
-									$meta_remove[substr($key, 4)] = implode(',', $removed_entries);
-									$has_meta_change = true;
-								}
-							} else {
-								$meta_add[substr($key, 4)] = $value;
-							}
-						}
-					}
-					if ($old_meta) {
-						foreach ($old_meta as $key => $value) {
-							if (substr($key, 0, 4) == "cus_") {
-								if (!isset($new_meta[$key])) {
-									$meta_remove[substr($key, 4)] = $value;
-								}
-							}
-						}
-					}
-				}
-				$listings[2] = $meta_add;
-				$listings[3] = $meta_remove;
-			}
-
 			// remove all change (autosave) since last deck update (changes are sorted)
 			$changes = $this->getUnsavedChanges ( $deck );
 			foreach ( $changes as $change ) {
@@ -161,9 +125,8 @@ class Decks
 			}
 			$this->doctrine->flush ();
 			// save new change unless empty
-			if (count ( $listings [0] ) || count ( $listings [1] ) || $has_meta_change) {
+			if (count ( $listings [0] ) || count ( $listings [1] )) {
 				$change = new Deckchange ();
-				$change->setMeta ( $meta );
 				$change->setDeck ( $deck );
 				$change->setVariation ( json_encode ( $listings ) );
 				$change->setIsSaved ( TRUE );
@@ -176,14 +139,13 @@ class Decks
 			$deck->setMinorVersion($source_deck->getMinorVersion());
 
 		}
-		$deck->setMeta ( $meta );
 		foreach ( $deck->getSlots () as $slot ) {
 			$deck->removeSlot ( $slot );
 			$this->doctrine->remove ( $slot );
 		}
 
 		foreach ( $content as $card_code => $qty ) {
-			$card = $cards [$card_code];
+			$card = $cards [$card_code] ?? null;
 			if (!$card) {
 				continue;
 			}
@@ -200,26 +162,6 @@ class Decks
 					'card' => $card,
 					'qty' => $qty
 			);
-		}
-
-		if (is_array($side)) {
-			foreach ( $deck->getSideSlots () as $slot ) {
-				$deck->removeSideSlot ( $slot );
-				$this->doctrine->remove ( $slot );
-			}
-			foreach ( $side as $card_code => $qty ) {
-				$card = $this->doctrine->getRepository ( 'App\Entity\Card' )->findOneBy ( array (
-						"code" => $card_code
-				) );
-				if (! $card) {
-					continue;
-				}
-				$slot = new SideDeckSlot ();
-				$slot->setQuantity ( $qty );
-				$slot->setCard ( $card );
-				$slot->setDeck ( $deck );
-				$deck->addSideSlot ( $slot );
-			}
 		}
 		if ($problem){
 			$deck->setProblem($problem);

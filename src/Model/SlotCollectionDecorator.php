@@ -4,17 +4,17 @@ namespace App\Model;
 
 use Doctrine\Common\Collections\ArrayCollection;
 /**
- * Decorator for a collection of SlotInterface 
+ * Decorator for a collection of SlotInterface
  */
 class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 {
 	protected $slots;
-	
+
 	public function __construct(\Doctrine\Common\Collections\Collection $slots)
 	{
 		$this->slots = $slots;
 	}
-	
+
 	public function add($element)
 	{
 		return $this->slots->add($element);
@@ -54,8 +54,8 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 	{
 		$this->slots->offsetUnset($offset);
 	}
-	
-	public function countCards() 
+
+	public function countCards()
 	{
 		$count = 0;
 		foreach($this->slots as $slot) {
@@ -63,7 +63,7 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 		}
 		return $count;
 	}
-	
+
 	public function getIncludedPacks() {
 		$packs = [];
 		foreach ( $this->slots as $slot ) {
@@ -75,7 +75,7 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 					'nb' => 0
 				];
 			}
-			
+
 			$nbpacks = ceil($slot->getQuantity() / $card->getQuantity());
 			if($packs[$pack->getPosition()]['nb'] < $nbpacks) {
 				$packs[$pack->getPosition()]['nb'] = $nbpacks;
@@ -84,23 +84,17 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 		ksort($packs);
 		return array_values($packs);
 	}
-	
+
 	public function getSlotsByType($excludeWeakness=0) {
-		$slotsByType = [ 'asset' => [], 'event' => [], 'skill' => [], 'treachery' => [], 'enemy' => []];
+		$slotsByType = [ 'upgrade' => [], 'ally' => [], 'support' => [], 'event' => [], 'resource' => [], 'player_side_scheme' => []];
 		foreach($this->slots as $slot) {
 			if(array_key_exists($slot->getCard()->getType()->getCode(), $slotsByType)) {
-				if ($excludeWeakness){
-					if (!$slot->getCard()->getSubtype() || ($slot->getCard()->getSubtype()->getCode() != "weakness" && $slot->getCard()->getSubtype()->getCode() != "basicweakness") ){
-						$slotsByType[$slot->getCard()->getType()->getCode()][] = $slot;
-					}
-				} else {
-					$slotsByType[$slot->getCard()->getType()->getCode()][] = $slot;
-				}
+				$slotsByType[$slot->getCard()->getType()->getCode()][] = $slot;
 			}
 		}
 		return $slotsByType;
 	}
-	
+
 	public function getSlotsBySubType($subtype) {
 		$slots = [];
 		foreach($this->slots as $slot) {
@@ -110,9 +104,9 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 		}
 		return $slots;
 	}
-	
+
 	public function getCountByType() {
-		$countByType = [ 'asset' => 0, 'event' => 0, 'skill' => 0, 'treachery' => 0, 'enemy' => 0 ];
+		$countByType = [ 'upgrade' => 0, 'ally' => 0, 'support' => 0, 'event' => 0, 'resource' => 0 ];
 		foreach($this->slots as $slot) {
 			if(array_key_exists($slot->getCard()->getType()->getCode(), $countByType)) {
 				$countByType[$slot->getCard()->getType()->getCode()] += $slot->getQuantity();
@@ -125,16 +119,17 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 	{
 		$drawDeck = [];
 		foreach($this->slots as $slot) {
-			if($slot->getCard()->getType()->getCode() === 'asset'
-			|| $slot->getCard()->getType()->getCode() === 'event'
-			|| $slot->getCard()->getType()->getCode() === 'skill'
-			|| $slot->getCard()->getType()->getCode() === 'treachery') {
+			if($slot->getCard()->getType()->getCode() === 'upgrade'
+			|| $slot->getCard()->getType()->getCode() === 'ally'
+			|| $slot->getCard()->getType()->getCode() === 'support'
+			|| $slot->getCard()->getType()->getCode() === 'resource'
+			|| $slot->getCard()->getType()->getCode() === 'event') {
 				$drawDeck[] = $slot;
 			}
 		}
 		return new SlotCollectionDecorator(new ArrayCollection($drawDeck));
 	}
-	
+
 	public function getCopiesAndDeckLimit()
 	{
 		$copiesAndDeckLimit = [];
@@ -152,7 +147,7 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 		}
 		return $copiesAndDeckLimit;
 	}
-	
+
 	public function getSlots()
 	{
 		return $this->slots;
@@ -181,5 +176,5 @@ class SlotCollectionDecorator implements \App\Model\SlotCollectionInterface
 		}
 		return $arr;
 	}
-	
+
 }

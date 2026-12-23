@@ -72,14 +72,12 @@ class DecklistManager
 	{
 		$qb = $this->doctrine->createQueryBuilder();
 		$qb->select('d');
-		$qb->from('App\Entity\Decklist', 'd');
-		if($this->faction) {
-			$qb->join('d.character', 'c');
-			$qb->where('c.faction = :faction');
-			$qb->setParameter('faction', $this->faction);
-		}
+		$qb->from(\App\Entity\Decklist::class, 'd');
+		//$qb->addSelect('JSON_EXTRACT(d.meta, "aspect") as meta');
 		$qb->setFirstResult($this->start);
 		$qb->setMaxResults($this->limit);
+		$qb->distinct();
+
 		$qb->andWhere('d.nextDeck IS NULL');
 		return $qb;
 	}
@@ -91,6 +89,8 @@ class DecklistManager
 	private function getPaginator(Query $query, $withCount = true)
 	{
 		$paginator = new Paginator($query, $fetchJoinCollection = FALSE);
+
+		$paginator->setUseOutputWalkers(false);
 		if ($withCount) {
 			$this->maxcount = $paginator->count();
 		}
@@ -106,49 +106,26 @@ class DecklistManager
 	public function findDecklistsByPopularity($withCount = true)
 	{
 		$qb = $this->getQueryBuilder();
-		$qb->addSelect('(1+d.nbVotes)/(1+POWER(DATE_DIFF(CURRENT_TIMESTAMP(), d.dateCreation), 1.2)) AS HIDDEN popularity');
-		$qb->orderBy('popularity', 'DESC');
+		$qb->orderBy('d.pop', 'DESC');
+
 		return $this->getPaginator($qb->getQuery(), $withCount);
 	}
 
-	public function findDecklistsByInvestigator(Card $character, $ignoreEmptyDescriptions = FALSE)
+	public function findDecklistsByTrending($withCount = true)
 	{
-		$relatedCards = [$character->getCode()];
-
-		if ($character->getDuplicates()) {
-			foreach ($character->getDuplicates() as $duplicate) {
-				$relatedCards[] = $duplicate->getCode();
-			}
-		}
-		if ($character->getDuplicateOf()) {
-			$relatedCards[] = $character->getDuplicateOf()->getCode();
-		}
-		if ($character->getAlternates()) {
-			foreach ($character->getAlternates() as $alternate) {
-				$relatedCards[] = $alternate->getCode();
-			}
-		}
-		if ($character->getAlternateOf()) {
-			$relatedCards[] = $character->getAlternateOf()->getCode();
-		}
-
 		$qb = $this->getQueryBuilder();
-		$qb->addSelect($this->popularityString.' AS HIDDEN popularity');
-		$qb->innerJoin('d.character', 'investigator');
-		$qb->andWhere('investigator.code IN (:investigator)');
-		$qb->setParameter('investigator', $relatedCards);
-		if ($ignoreEmptyDescriptions){
-			$qb->andWhere('LENGTH(d.descriptionHtml) > 199');
-		}
-		$qb->orderBy('popularity', 'DESC');
-
-		return $this->getPaginator($qb->getQuery());
+		$qb->andWhere('d.dateCreation > :twoMonthsAgo');
+		$qb->setParameter(':twoMonthsAgo', new \DateTime('-2 months'));
+		$qb->orderBy('d.pop', 'DESC');
+		return $this->getPaginator($qb->getQuery(), $withCount);
 	}
 
 	public function findDecklistsByAge($ignoreEmptyDescriptions = FALSE, $withCount = true)
 	{
 		$qb = $this->getQueryBuilder();
-		$qb->andWhere('LENGTH(d.descriptionMd) > 40');
+		if ($ignoreEmptyDescriptions){
+			$qb->andWhere('LENGTH(d.descriptionHtml) > 199');
+		}
 		$qb->orderBy('d.dateCreation', 'DESC');
 		return $this->getPaginator($qb->getQuery(), $withCount);
 	}
@@ -170,6 +147,32 @@ class DecklistManager
 		$qb->setParameter('user', $user);
 		$qb->orderBy('d.dateCreation', 'DESC');
 		return $this->getPaginator($qb->getQuery());
+	}
+
+	public function findDecklistsByCard(Card $card, $ignoreEmptyDescriptions = FALSE)
+	{
+		$qb = $this->getQueryBuilder();
+		$qb->innerJoin('d.slots', "s");
+		$qb->andWhere("s.card = :card");
+		$qb->setParameter("card", $card);
+		if ($ignoreEmptyDescriptions){
+			$qb->andWhere('LENGTH(d.descriptionHtml) > 199');
+		}
+		$qb->addOrderBy('d.pop', 'DESC');
+		$qb->addOrderBy('d.dateCreation', 'DESC');
+		return $this->getPaginator($qb->getQuery());
+	}
+
+	public function findDecklistsByHero(Card $character, $ignoreEmptyDescriptions = FALSE, $withCount = true)
+	{
+		$qb = $this->getQueryBuilder();
+		$qb->andWhere('d.character = :character');
+		$qb->setParameter('character', $character);
+		if ($ignoreEmptyDescriptions){
+			$qb->andWhere('LENGTH(d.descriptionHtml) > 199');
+		}
+		$qb->orderBy('d.pop', 'DESC');
+		return $this->getPaginator($qb->getQuery(), $withCount);
 	}
 
 	public function findDecklistsInHallOfFame()
@@ -241,12 +244,19 @@ class DecklistManager
 		$faction_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('faction'));
 		if($faction_code) {
 			$faction = $this->doctrine->getRepository(\App\Entity\Faction::class)->findOneBy(['code' => $faction_code]);
+			$faction = $faction->getCode();
 		}
 
-		$investigator = false;
-		$investigator_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('investigator'));
-		if($investigator_code) {
-			$investigator = $this->doctrine->getRepository(\App\Entity\Card::class)->findOneBy(['code' => $investigator_code]);
+		$aspect = false;
+		$aspect_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('aspect'));
+		if($aspect_code) {
+			$aspect = $this->doctrine->getRepository(\App\Entity\Faction::class)->findOneBy(['code' => $aspect_code]);
+		}
+
+		$hero = false;
+		$hero_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('hero'));
+		if($hero_code) {
+			$hero = $this->doctrine->getRepository(\App\Entity\Card::class)->findOneBy(['code' => $hero_code]);
 		}
 
 		$author_name = \App\Util\LegacyFilter::sanitizeString($request->query->get('author'));
@@ -269,32 +279,10 @@ class DecklistManager
 		$qb = $this->getQueryBuilder();
 		$joinTables = [];
 
-		if($investigator) {
-			$duplicates = [];
-			if ($investigator->getDuplicates()) {
-				foreach ($investigator->getDuplicates() as $duplicate) {
-					$duplicates[] = $duplicate->getCode();
-				}
-			}
-			if ($investigator->getDuplicateOf()) {
-				$duplicates[] = $investigator->getDuplicateOf()->getCode();
-			}
-			if ($investigator->getAlternates()) {
-				foreach ($investigator->getAlternates() as $duplicate) {
-					$duplicates[] = $duplicate->getCode();
-				}
-			}
-			if ($investigator->getAlternateOf()) {
-				$duplicates[] = $investigator->getAlternateOf()->getCode();
-			}
-			$qb->innerJoin('d.character', "investigator");
-			if ($duplicates && count($duplicates) > 0) {
-				$qb->andWhere("investigator.code IN (:investigator)");
-				$qb->setParameter("investigator", array_merge([$investigator->getCode()], $duplicates));
-			} else {
-				$qb->andWhere("investigator.code = :investigator");
-				$qb->setParameter("investigator", $investigator->getCode());
-			}
+		if($hero) {
+			$qb->innerJoin('d.character', "hero");
+			$qb->andWhere("hero.code = :hero");
+			$qb->setParameter("hero", $hero->getCode());
 		}
 
 		$tag = \App\Util\LegacyFilter::sanitizeString($request->query->get('tag'));
@@ -337,11 +325,15 @@ class DecklistManager
 		}
 
 		if(!empty($faction)) {
-			$qb->join('d.character', 'a');
-			$qb->andWhere('a.faction = :faction');
-			//$qb->andWhere('d.faction = :faction');
-			$qb->setParameter('faction', $faction);
+			$qb->andWhere('d.meta like :aspect');
+			$qb->setParameter('aspect', "%$faction%");
 		}
+
+		if(!empty($aspect)) {
+			$qb->andWhere('d.meta like :aspect');
+			$qb->setParameter('aspect', "%".$aspect->getCode()."%");
+		}
+
 		if(!empty($author_name)) {
 			$qb->innerJoin('d.user', 'u');
 			$joinTables[] = 'd.user';
@@ -357,41 +349,78 @@ class DecklistManager
 				foreach ($cards_code as $i => $card_code) {
 					/* @var $card \App\Entity\Card */
 					$card = $this->doctrine->getRepository(\App\Entity\Card::class)->findOneBy(array('code' => $card_code));
-					if ($card->getType()->getCode() == "investigator"){
+					if ($card->getType()->getCode() == "hero"){
 						$qb->innerJoin('d.character', "s$i");
 						$qb->andWhere("s$i.code = :card$i");
-						$qb->andWhere("s$i.hidden = false");
 						$qb->setParameter("card$i", $card_code);
 						$packs[] = $card->getPack()->getId();
-					} else {
-						$qb->innerJoin('d.slots', "s$i");
-						$qb->andWhere("s$i.card = :card$i");
-						$qb->andWhere("s$i.card.hidden = false");
-						$qb->setParameter("card$i", $card);
+					} else if ($card->getType()->getCode() == "alter_ego" && !empty($card->getLinkedFrom())) {
+						$qb->innerJoin('d.character', "s$i");
+						$qb->andWhere("s$i.code = :card$i");
+						$qb->setParameter("card$i", $card->getLinkedFrom()[0]->getCode());
 						$packs[] = $card->getPack()->getId();
+					} else {
+						$packs[] = $card->getPack()->getId();
+						$cardsOr = [$card];
+						$dupeToCheck = $card;
+						// if the card is a duplicate of another
+						if ($card->getDuplicateOf()) {
+							$cardsOr[] = $card->getDuplicateOf();
+							$dupeToCheck = $card->getDuplicateOf();
+						}
+						// look up what this card duplicates and search for those also
+						if ($dupeToCheck->getDuplicates()) {
+							foreach($dupeToCheck->getDuplicates() as $j => $dupe) {
+								$cardsOr[] = $dupe;
+							}
+						}
+						$qb->innerJoin('d.slots', "s$i");
+						$qb->andWhere("s$i.card IN (:card$i)");
+						$qb->setParameter("card$i", $cardsOr);
 					}
 				}
 			}
 			if (!empty($packs)) {
+				// find all cards and all duplicates connected to them to filter the decklists
+				$query = $this->doctrine->createQueryBuilder();
+				$query->select("c.code");
+				$query->from(\App\Entity\Card::class,"c");
+				$query->andWhere($query->expr()->in('c.pack', $packs));
+				$result = $query->getQuery()->getResult(Query::HYDRATE_ARRAY);
+
+				$codes = [];
+				foreach($result as $card) {
+					$codes[] = $card['code'];
+				}
+
+				$query = $this->doctrine->createQueryBuilder();
+				$query->select("c2.code");
+				$query->from(\App\Entity\Card::class,"c");
+				$query->innerJoin(\App\Entity\Card::class, 'c2', 'WITH', 'c2.duplicate_of = c');
+				$query->andWhere($query->expr()->in('c.pack', $packs));
+				$result = $query->getQuery()->getResult(Query::HYDRATE_ARRAY);
+
+				foreach($result as $card) {
+					$codes[] = $card['code'];
+				}
+
+				$query = $this->doctrine->createQueryBuilder();
+				$query->select("c.code");
+				$query->from(\App\Entity\Card::class,"c");
+				$query->innerJoin(\App\Entity\Card::class, 'c2', 'WITH', 'c2.duplicate_of = c');
+				$query->andWhere($query->expr()->in('c2.pack', $packs));
+				$result = $query->getQuery()->getResult(Query::HYDRATE_ARRAY);
+
+				foreach($result as $card) {
+					$codes[] = $card['code'];
+				}
+
 				$sub = $this->doctrine->createQueryBuilder();
 				$sub->select("c");
-				$sub->from("App\Entity\Card","c");
-				$sub->innerJoin('App\Entity\Decklistslot', 's', 'WITH', 's.card = c');
-				$sub->where('c.hidden = false');
-				$sub->andWhere('s.decklist = d');
-				// if a second core set is included ignore check for card quantity
-				if (in_array("1-2", $packs)){
-					$sub->andWhere($sub->expr()->notIn('c.pack', $packs));
-				} else {
-					$sub->andWhere($sub->expr()->orX(
-						$sub->expr()->notIn('c.pack', $packs),
-						$sub->expr()->gt('s.quantity', 'c.quantity')
-					));
-				}
-				//$sub->where('s.quantity >= c.quantity');
-				//$qb->expr()->or()
-				//$sub->andWhere($sub->expr()->notIn('c.pack', $packs));
-
+				$sub->from(\App\Entity\Card::class,"c");
+				$sub->innerJoin(\App\Entity\Decklistslot::class, 's', 'WITH', 's.card = c');
+				$sub->where('s.decklist = d');
+				$sub->andWhere($sub->expr()->notIn('c.code', $codes));
 				$qb->andWhere($qb->expr()->not($qb->expr()->exists($sub->getDQL())));
 			}
 		}
@@ -403,6 +432,13 @@ class DecklistManager
 			case 'likes':
 				$qb->orderBy('d.nbVotes', 'DESC');
 				break;
+			case 'activity':
+				$qb->addSelect('(SELECT count(co) FROM App\Entity\Comment co
+					WHERE co.decklist=d AND DATE_DIFF(CURRENT_TIMESTAMP(), co.dateCreation)<1) AS HIDDEN nbRecentComments
+				');
+				$qb->orderBy('nbRecentComments', 'DESC');
+				$qb->orderBy('d.nbComments', 'DESC');
+				break;
 			case 'reputation':
 				if(!in_array('d.user', $joinTables)) {
 					$qb->innerJoin('d.user', 'u');
@@ -412,8 +448,7 @@ class DecklistManager
 				break;
 			case 'popularity':
 			default:
-				$qb->addSelect($this->popularityString.' AS HIDDEN popularity');
-				$qb->orderBy('popularity', 'DESC');
+				$qb->orderBy('d.pop', 'DESC');
 				break;
 		}
 

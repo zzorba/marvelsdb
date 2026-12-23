@@ -22,17 +22,18 @@ class SuggestionsCommand extends ContainerCommand
 		$dbh = $this->getContainer()->get('doctrine')->getConnection();
 		ini_set('memory_limit', '1G');
 		$webdir = $this->getContainer()->getParameter('app.public_dir');
-		// generate suggestions per investigator
-		$investigators = $dbh->executeQuery(
-			"SELECT
-			c.id,
-			c.code
-			from card c
-			where c.type_id = 1
-			order by c.id
+		// generate suggestions per hero
+		$heroes = $dbh->executeQuery("
+		    SELECT
+			    c.id,
+			    c.code
+			FROM card c
+			JOIN type t ON t.id = c.type_id
+			WHERE t.code = 'hero'
+			ORDER BY c.id
 		")->fetchAllAssociative();
 
-		foreach($investigators as $index => $card) {
+		foreach($heroes as $index => $card) {
 			$runner = $this->getSuggestionsForSide($card['id']);
 			file_put_contents($webdir."/sugg-".$card['code'].".json", json_encode($runner));
 		}
@@ -73,7 +74,8 @@ class SuggestionsCommand extends ContainerCommand
 			count(*) nbdecks
 			from card c
 			join deckslot d on d.card_id=c.id
-			where c.xp is not null
+			inner join faction on faction.id = c.faction_id 
+			where faction.code != 'hero' 
 			group by c.id, c.code, c.faction_id
 			order by c.id
 		")->fetchAllAssociative();
@@ -106,7 +108,8 @@ class SuggestionsCommand extends ContainerCommand
 			d.card_id
 			from deckslot d
 			inner join card on d.card_id = card.id
-			where d.deck_id=? and card.xp is not null
+			inner join faction on faction.id = card.faction_id 
+			where d.deck_id=? and faction.code != 'hero' 
 			order by d.card_id
 		");
 

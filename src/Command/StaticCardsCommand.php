@@ -35,30 +35,13 @@ class StaticCardsCommand extends ContainerCommand
 		}
 		foreach($supported_locales as $supported_locale) {
 			$doctrine->getRepository(\App\Entity\Card::class)->setDefaultLocale($supported_locale);
-
 			$list_cards = $doctrine->getRepository(\App\Entity\Card::class)->findAll();
-
-			$bonded_cards = [];
-			foreach($list_cards as $card) {
-				if ($card->getBondedTo()) {
-					$matching_cards = $doctrine->getRepository(\App\Entity\Card::class)->findBy(['realName' => $card->getBondedTo()]);
-					if (count($matching_cards) > 0) {
-						foreach($matching_cards as $matching_card) {
-							if (!isset($bonded_cards[$matching_card->getCode()])) {
-								$bonded_cards[$matching_card->getCode()] = [];
-							}
-							$bonded_cards[$matching_card->getCode()][] = ["count" => $card->getBondedCount(), "code" => $card->getCode()];
-						}
-					}
-				}
-			}
-
+			// build the file
 			$cards = array();
 			/* @var $card \App\Entity\Card */
 			foreach($list_cards as $card) {
-				$cards[] = $this->getContainer()->get('cards_data')->getCardInfo($card, true, $bonded_cards, $supported_locale);
+				$cards[] = $this->getContainer()->get('cards_data')->getCardInfo($card, true, $supported_locale);
 			}
-
 			$content = json_encode($cards);
 			$webdir = $this->getContainer()->getParameter('app.public_dir');
 			file_put_contents($webdir."/cards-all-".$supported_locale.".json", $content);
@@ -68,7 +51,7 @@ class StaticCardsCommand extends ContainerCommand
 			$cards = array();
 			/* @var $card \App\Entity\Card */
 			foreach($list_cards as $card) {
-				$cards[] = $this->getContainer()->get('cards_data')->getCardInfo($card, true, $bonded_cards, $supported_locale);
+				$cards[] = $this->getContainer()->get('cards_data')->getCardInfo($card, true, $supported_locale);
 			}
 			$content = json_encode($cards);
 			$webdir = $this->getContainer()->getParameter('app.public_dir');

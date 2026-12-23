@@ -7,7 +7,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Doctrine\ORM\EntityManager;
-use App\Entity\Cycle;
+use App\Entity\Cardset;
 use App\Entity\Pack;
 use App\Entity\Card;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -22,7 +22,7 @@ class ImportTransCommand extends ContainerCommand
 	{
 		$this
 		->setName('app:import:trans')
-		->setDescription('Import translation data in json format from a copy of https://github.com/Kamalisk/arkhamdb-json-data')
+		->setDescription('Import translation data in json format from a copy of https://github.com/zzorba/marvelsdb-json-data')
 		->addOption(
 				'locale',
 				'l',
@@ -52,7 +52,7 @@ class ImportTransCommand extends ContainerCommand
 		}
 
 		//$things = ['faction', 'type', 'subtype', 'cycle', 'pack', 'campaign', 'scenario', 'encounter'];
-		$things = ['faction', 'type', 'subtype', 'cycle', 'pack', 'encounter'];
+		$things = ['faction', 'type', 'subtype', 'pack', ['set', 'cardset']];
 
 		foreach($locales as $locale)
 		{
@@ -60,9 +60,17 @@ class ImportTransCommand extends ContainerCommand
 			$output->writeln("Importing translations for <info>{$locale}</info>");
 			foreach($things as $thing)
 			{
-				$output->writeln("Importing translations for <info>{$thing}s</info> in <info>{$locale}</info>");
-				$fileInfo = $this->getFileInfo("{$path}/translations/{$locale}", "{$thing}s.json");
-				$this->importThingsJsonFile($fileInfo, $locale, $thing);
+				// an entry is either a name, or [json file name, entity name]
+				if(is_array($thing)) {
+					$jsonName = $thing[0];
+					$entityName = $thing[1];
+				} else {
+					$jsonName = $thing;
+					$entityName = $thing;
+				}
+				$output->writeln("Importing translations for <info>{$jsonName}s</info> in <info>{$locale}</info>");
+				$fileInfo = $this->getFileInfo("{$path}/translations/{$locale}", "{$jsonName}s.json");
+				$this->importThingsJsonFile($fileInfo, $locale, $entityName);
 			}
 			$this->em->flush();
 
@@ -82,19 +90,16 @@ class ImportTransCommand extends ContainerCommand
 				$cardDupe = $dupe->getDuplicateOf()->serialize();
 				$cardDupe['code'] = $dupe->getCode();
 				$this->updateEntityFromData($locale, 'App\Entity\Card', $cardDupe, [
-						'code',
-						'name'
+					'code',
+					'name'
 				], [
-						'flavor',
-						'traits',
-						'text',
-						'customization_text',
-						'customization_change',
-						'subname',
-						'back_name',
-						'back_flavor',
-						'back_text',
-						'slot'
+					'flavor',
+					'traits',
+					'text',
+					'subname',
+					'back_name',
+					'back_flavor',
+					'back_text',
 				]);
 			}
 
@@ -137,19 +142,16 @@ class ImportTransCommand extends ContainerCommand
 			$progress->advance();
 
 			$this->updateEntityFromData($locale, 'App\Entity\Card', $cardData, [
-					'code',
-					'name'
+				'code',
+				'name'
 			], [
-					'flavor',
-					'traits',
-					'text',
-					'customization_text',
-					'customization_change',
-					'subname',
-					'back_name',
-					'back_flavor',
-					'back_text',
-					'slot'
+				'flavor',
+				'traits',
+				'text',
+				'subname',
+				'back_name',
+				'back_flavor',
+				'back_text',
 			]);
 		}
 

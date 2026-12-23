@@ -1,110 +1,87 @@
 {% import "macros.html.twig" as macros %}
 
-<style>
-	.card-info-block {
-		display: flex;
-		flex-direction: row;
-		justify-content: space-between;
-	}
-	.card-info-block p {
-		margin: 0;
-		padding: 0;
-	}
-	.card-info-block > div:nth-child(2) {
-		text-align: right;
-	}
-	.investigator-stat-list {
-		padding: 0;
-		margin: 0;
-		list-style-type: none;
-		display: flex;
-		flex-direction: row;
-		gap: 1rem;
-	}
-</style>
+{% if card.traits %}
+<p class="card-traits">{{ card.traits }}</p>
+{% endif %}
 
-<div class="card-info-block">
+{% if card.type_code == 'upgrade' or card.type_code == 'event' or card.type_code == 'support' or card.type_code == 'ally' %}
+<div class="card-props">
+	{% trans %}Cost{% endtrans %}: {{ macros.format_integer(card.cost, card.cost_star, card.cost_per_hero) }}.
+	{% if card.type_code == 'ally' %}
 	<div>
-		<p class="card-type">{{ card.type_name }}{% if card.stage %}. Stage {{card.stage}}{% endif %}{% if card.slot %}. {{card.slot}}{% endif %}{% if card.subtype_name is defined %}. {{card.subtype_name}}{% endif %}</p>
-
-		{% if card.traits %}
-		<p class="card-traits">{{ card.traits }}</p>
-		{% endif %}
-
-		{% if card.type_code == 'asset' or card.type_code == 'event' or card.xp %}
-			<p>
-			{% if card.type_code == 'asset' or card.type_code == 'event'%}
-			{% trans %}Cost{% endtrans %}: {{ macros.integer_or_x(card.cost) }}.
-			{% endif %}
-			{% if card.xp %}
-			{% trans %}XP{% endtrans %}: {{ card.xp }}.
-			{% endif %}
-			</p>
-		{% endif %}
-
+	{% trans %}Health{% endtrans %}: {{ macros.format_integer(card.health, card.health_star) }}.
 	</div>
 	<div>
-		{% include 'Search/card-faction.html.twig' %}
-		{% if card.type_code == 'investigator' %}
-		<ul class="investigator-stat-list">
-			<li title="{% trans %}Willpower{% endtrans %}"><span class="icon icon-large icon-willpower color-willpower"></span> {{ macros.integer_or_x(card.skill_willpower) }}</li>
-			<li title="{% trans %}Intellect{% endtrans %}"><span class="icon icon-large icon-intellect color-intellect"></span> {{ macros.integer_or_x(card.skill_intellect) }}</li>
-			<li title="{% trans %}Combat{% endtrans %}"><span class="icon icon-large icon-combat color-combat"></span> {{ macros.integer_or_x(card.skill_combat) }}</li>
-			<li title="{% trans %}Agility{% endtrans %}"><span class="icon icon-large icon-agility color-agility"></span> {{ macros.integer_or_x(card.skill_agility) }}</li>
-		</ul>
-		{% if card.health or card.sanity%}
-			<div>
-			{% trans %}Health{% endtrans %}: {{ macros.integer_or_x(card.health) }}.
-			{% trans %}Sanity{% endtrans %}: {{ macros.integer_or_x(card.sanity) }}.
-			</div>
-		{% endif %}
-		{% elseif card.type_code == 'enemy' or card.type_code == 'enemy_location' %}
-			{% if card.clues is not null or card.shroud %}
-			<div>
-			{% if card.shroud %}<span title="Shroud" class="icon icon-shroud color-shroud"></span>{% trans %}Shroud{% endtrans %}: {{macros.integer_or_x(card.shroud)}}.{% endif %}
-			{% if card.clues %}<span title="Clues" class="icon icon-clues color-clues"></span>{% trans %}Clues{% endtrans %}: {{card.clues}}{% if not card.clues_fixed %}<span class="icon icon-per_investigator" title="Per Investigator"></span>{% endif %}.{% endif %}
-			{% if card.clues == 0 %}<span title="Clues" class="icon icon-clues color-clues"></span>{% trans %}Clues{% endtrans %}: {% if card.clues is null %}&ndash;{% else %}{{card.clues}}{% endif %}{% endif %}
-			</div>
-			{% endif %}
-			<div>
-			{% trans %}Fight{% endtrans %}: {{ macros.integer_or_x(card.enemy_fight) }}.
-			{% trans %}Health{% endtrans %}: {{ macros.integer_or_x(card.health) }}{% if card.health_per_investigator %}<span class="icon icon-per_investigator"></span>{% endif %}.
-			{% trans %}Evade{% endtrans %}: {{ macros.integer_or_x(card.enemy_evade) }}.
-			</div>
-			<div>
-			{% trans %}Damage{% endtrans %}: {{ macros.integer_or_x(card.enemy_damage) }}.
-			{% trans %}Horror{% endtrans %}: {{ macros.integer_or_x(card.enemy_horror) }}.
-			</div>
-		{% else %}
-			{% if card.doom or card.clues is not null or card.shroud %}
-			<div>
-			{% if card.doom %}<span title="Doom" class="icon icon-doom color-doom"></span>{% trans %}Doom{% endtrans %}: {{card.doom}}.{% endif %}
-			{% if card.shroud %}<span title="Shroud" class="icon icon-shroud color-shroud"></span>{% trans %}Shroud{% endtrans %}: {{macros.integer_or_x(card.shroud)}}.{% endif %}
-			{% if card.clues %}<span title="Clues" class="icon icon-clues color-clues"></span>{% trans %}Clues{% endtrans %}: {{card.clues}}{% if not card.clues_fixed %}<span class="icon icon-per_investigator" title="Per Investigator"></span>{% endif %}.{% endif %}
-			{% if card.clues == 0 %}<span title="Clues" class="icon icon-clues color-clues"></span>{% trans %}Clues{% endtrans %}: {% if card.clues is null %}&ndash;{% else %}{{card.clues}}{% endif %}{% endif %}
-			</div>
-			{% endif %}
-			{% if card.clues is null and card.type_code == 'act' %}<div>{% trans %}Clues{% endtrans %}: &ndash;</div>{% endif %}
-			{% if card.doom is null and card.type_code == 'agenda' %}<div>{% trans %}Doom{% endtrans %}: &ndash;</div>{% endif %}
-			{% if card.skill_willpower or card.skill_intellect or card.skill_combat or card.skill_agility or card.skill_wild %}
-			<div>
+		{% trans %}Attack{% endtrans %}: {{ macros.format_integer(card.attack, card.attack_star) }}{% if card.attack_cost %}<span>{% for i in 1..card.attack_cost %}<span title="Cost" class="icon icon-cost color-cost"></span>{% endfor %}</span>{% endif %}.
+		{% trans %}Thwart{% endtrans %}: {{ macros.format_integer(card.thwart, card.thwart_star) }}{% if card.thwart_cost %}<span>{% for i in 1..card.thwart_cost %}<span title="Cost" class="icon icon-cost color-cost"></span>{% endfor %}</span>{% endif %}.
+	</div>
+	{% endif %}
+</div>
+{% endif %}
 
-			{% if card.skill_willpower %}{% for i in 1..card.skill_willpower %}<span title="Willpower" class="icon icon-large icon-willpower color-willpower"></span>{% endfor %}{% endif %}
-			{% if card.skill_intellect %}{% for i in 1..card.skill_intellect %}<span title="Intellect" class="icon icon-large icon-intellect color-intellect"></span>{% endfor %}{% endif %}
-			{% if card.skill_combat %}{% for i in 1..card.skill_combat %}<span title="Combat" class="icon icon-large icon-combat color-combat"></span>{% endfor %}{% endif %}
-			{% if card.skill_agility %}{% for i in 1..card.skill_agility %}<span title="Agility" class="icon icon-large icon-agility color-agility"></span>{% endfor %}{% endif %}
-			{% if card.skill_wild %}{% for i in 1..card.skill_wild %}<span title="Wild" class="icon icon-large icon-wild color-wild"></span>{% endfor %}{% endif %}
-			</div>
-			{% endif %}
-			{% if card.health or card.sanity%}
-			<div>
-			{% trans %}Health{% endtrans %}: {{ macros.integer_or_x(card.health) }}.
-			{% trans %}Sanity{% endtrans %}: {{ macros.integer_or_x(card.sanity) }}.
-			</div>
-			{% endif %}
-		{% endif %}
-
+{% if card.type_code == 'player_side_scheme' %}
+<div class="card-props">
+  {% trans %}Cost{% endtrans %}: {{ macros.format_integer(card.cost) }}.
+	<div>
+		{% trans %}Threat{% endtrans %}: {{ macros.format_integer(card.base_threat, card.base_threat_star, not card.base_threat_fixed and not card.base_threat_per_group, card.base_threat_per_group) }}.
 	</div>
 </div>
+{% endif %}
+
+{% if card.type_code == 'hero' or card.type_code == 'alter_ego' %}
+	<div class="card-props">
+		{% if card.type_code == 'hero' %}
+			{% trans %}Thwart{% endtrans %}: {{ macros.format_integer(card.thwart, card.thwart_star) }}.
+			{% trans %}Attack{% endtrans %}: {{ macros.format_integer(card.attack, card.attack_star) }}.
+			{% trans %}Defense{% endtrans %}: {{ macros.format_integer(card.defense, card.defense_star) }}.
+		{% else %}
+			{% trans %}Recover{% endtrans %}: {{ macros.format_integer(card.recover, card.recover_star) }}.
+		{% endif %}
+	</div>
+	<div>
+		{% trans %}Health{% endtrans %}: {{ macros.format_integer(card.health, card.health_star) }}. {% trans %}Hand Size{% endtrans %}: {{ macros.format_integer(card.hand_size) }}.
+	</div>
+{% elseif card.type_code == 'minion' or card.type_code == 'villain' or card.type_code == 'leader' %}
+	<div>
+	{% trans %}Attack{% endtrans %}: {{ macros.format_integer(card.attack, card.attack_star) }}.
+	{% trans %}Scheme{% endtrans %}: {{ macros.format_integer(card.scheme, card.scheme_star) }}.
+	{% trans %}Health{% endtrans %}: {{ macros.format_integer(card.health, card.health_star, card.health_per_hero, card.health_per_group) }}.
+	</div>
+{% elseif card.type_code == 'attachment' %}
+	{% if (card.attack is defined and card.attack != 0) or (card.attack_star) %}
+	  <div>{% trans %}Attack{% endtrans %}: {% if card.attack > 0 %}+{% endif %}{{ macros.format_integer(card.attack, card.attack_star) }}</div>
+	{% endif %}
+	{% if (card.scheme is defined and card.scheme != 0) or (card.scheme_star) %}
+	  <div>{% trans %}Scheme{% endtrans %}: {% if card.scheme > 0 %}+{% endif %}{{ macros.format_integer(card.scheme, card.scheme_star) }}</div>
+	{% endif %}
+{% elseif card.type_code == 'side_scheme' %}
+	<div>
+	{% trans %}Starting Threat{% endtrans %}: {{ macros.format_integer(card.base_threat, card.base_threat_star, not card.base_threat_fixed and not card.base_threat_per_group, card.base_threat_per_group) }}.
+	{% if card.escalation_threat %}
+		{% trans %}Escalation Threat{% endtrans %}: {{ macros.format_integer(card.escalation_threat, card.escalation_threat_star, not card.escalation_threat_fixed) }}.
+	{% endif %}
+	</div>
+{% elseif card.type_code == 'main_scheme' %}
+	{% if card.linked_card is not defined %}
+	<div>
+	{% trans %}Starting Threat{% endtrans %}: {{ macros.format_integer(card.base_threat, card.base_threat_star, not card.base_threat_fixed and not card.base_threat_per_group, card.base_threat_per_group) }}.
+	{% if card.escalation_threat %}
+		{% trans %}Escalation Threat{% endtrans %}: {{ macros.format_integer(card.escalation_threat, card.escalation_threat_star, not card.escalation_threat_fixed) }}.
+	{% endif %}
+	</div>
+  	{% trans %}Threat{% endtrans %}: {{ macros.format_integer(card.threat, card.threat_star, not card.threat_fixed and not card.threat_per_group, card.threat_per_group) }}.
+	{% endif %}
+{% else %}
+	{% if card.resource_mental or card.resource_physical or card.resource_energy or card.resource_wild %}
+	<div>
+	{% trans %}Resource{% endtrans %}:
+	{% if card.resource_mental %}{% for i in 1..card.resource_mental %}<span title="Mental" class="icon icon-mental color-mental"></span>{% endfor %}{% endif %}
+	{% if card.resource_physical %}{% for i in 1..card.resource_physical %}<span title="Physical" class="icon icon-physical color-physical"></span>{% endfor %}{% endif %}
+	{% if card.resource_energy %}{% for i in 1..card.resource_energy %}<span title="Energy" class="icon icon-energy color-energy"></span>{% endfor %}{% endif %}
+	{% if card.resource_wild %}{% for i in 1..card.resource_wild %}<span title="Wild" class="icon icon-wild color-wild"></span>{% endfor %}{% endif %}
+	</div>
+	{% endif %}
+{% endif %}
+
 
 

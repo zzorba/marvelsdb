@@ -1,34 +1,18 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>{{ pagetitle|default('Deckbuilder') }} &middot; ArkhamDB</title>
+    <title>{{ pagetitle|default('Deckbuilder') }} &middot; MarvelCDB</title>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="mobile-web-app-capable" content="yes">
-
-    <!-- Light mode favicon -->
-    <link rel="icon" sizes="192x192" href="/icon-light-192.png" media="(prefers-color-scheme: light)" />
-    <link rel="apple-touch-icon" sizes="120x120" href="/icon-light-120.png" media="(prefers-color-scheme: light)" />
-
-    <!-- Dark mode favicon -->
-    <link rel="icon" sizes="192x192" href="/icon-dark-192.png" media="(prefers-color-scheme: dark)" />
-    <link rel="apple-touch-icon" sizes="120x120" href="/icon-dark-120.png" media="(prefers-color-scheme: dark)" />
-
+    <link rel="icon" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="120x120" href="/icon-120.png" />
     {% if app.request.locale != "en" and app.request.attributes.get('_route') %}
       {% set _route_params = app.request.attributes.get('_route_params')|default({}) %}
       {% set _get_params = app.request.query.all()|default({}) %}
       <link rel="canonical" href="{{ locale_url(app.request.attributes.get('_route'), _route_params|merge(_get_params), 'en') }}"/>
     {% endif %}
     {% if pagedescription is defined %}<meta name="description" content="{{ pagedescription }}">{% endif %}
-    {% set currentPath = app.request.pathInfo %}
-    {% if "/card" in currentPath and cards is defined and cards[0] is defined %}
-      {% if cards[0].name is defined %}<meta property="og:title" content="{{ cards[0].name }} &middot; ArkhamDB" />{% endif %}
-      {% if cards[0].real_text is defined %}<meta property="og:description" content="{{ cards[0].real_text|striptags }}" />{% endif %}
-      {% if cards[0].imagesrc is defined and cards[0].imagesrc %}
-          <meta property="og:image" content="{{ app.request.scheme ~'://' ~ app.request.httpHost ~ asset(cards[0].imagesrc) }}" />
-          <meta name="twitter:card" content="summary_large_image">
-      {% endif %}
-    {% endif %}
 
     <link href='https://fonts.googleapis.com/css?family=Amiri:400,400italic,700,700italic|Julius+Sans+One|Open+Sans:400,400italic,700,700italic|Open+Sans+Condensed:300' rel='stylesheet' type='text/css'>
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.4.0/css/font-awesome.min.css">
@@ -58,7 +42,7 @@
           <a class="navbar-brand" href="{{ path('index') }}">
             <span class="icon icon-link-half-top"></span>
             <span class="icon icon-link-half-bottom"></span>
-            <span class="icon icon-eldersign"></span> ArkhamDB
+            MarvelCDB
           </a>
         </div>
         <div class="navbar-collapse collapse">
@@ -137,16 +121,18 @@
     </ul>
 
     <p>
-    Based on ThronesDB by Alsciende. Modified by Kam.
+    Based on ThronesDB by Alsciende. Modified by Zzorba and Kam.
     Contact:
     <a href="https://reddit.com/user/kamalisk/" title="Reddit"><span class="fa fa-reddit"></span></a>
-    <a href="mailto:s.arkhamdb@kamalisk.com" title="E-mail"><span class="fa fa-envelope"></span></a>
     </p>
     <p>
-    Please post bug reports and feature requests on <a href="https://github.com/Kamalisk/arkhamdb">GitHub</a>
+    Please post bug reports and feature requests on <a href="https://github.com/zzorba/marvelsdb">GitHub</a>
     </p>
     <p>
-    The information presented on this site about Arkham Horror: The Card Game, both literal and graphical, is copyrighted by Fantasy Flight Games.
+    I set up a <a href="https://www.patreon.com/kamalisk">Patreon</a> for those who want to help support the site.
+    </p>
+    <p>
+    The information presented on this site about Marvel Champions: The Card Game, both literal and graphical, is copyrighted by Fantasy Flight Games.
     This website is not produced, endorsed, supported, or affiliated with Fantasy Flight Games.
     </p>
 
@@ -168,7 +154,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/0.3.5/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.textcomplete/0.2.2/jquery.textcomplete.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.10.6/moment.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highcharts/4.1.7/highcharts.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highcharts/8.1.2/highcharts.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highcharts/8.1.2/modules/drilldown.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-markdown/2.9.0/js/bootstrap-markdown.min.js"></script>
     <script type="text/javascript">
     var app = {};
@@ -185,6 +172,11 @@
     {% endfor %}
 	});
     </script>
+
+	{% if app.environment == 'prod' %}
+		<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+		{% include 'Default/google-analytics.html.twig' %}
+	{% endif %}
 
 	<script src="{{ asset('js/bootstrap.js') }}"></script>
 	<script src="{{ asset('js/fdb-all.min.js') }}"></script>

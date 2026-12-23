@@ -1,10 +1,18 @@
+
 <div class="quick-search-decklists">
-	<select class="form-control" id="decklist-quick-investigator" name="investigator">
-		<option value="">Any investigator</option>
-		{% for investigator in investigators %}
-		<option value="{{ investigator.code }}"{% if investigator_code is defined and investigator_code == investigator.code %} selected="selected"{% endif %}>
-			{{ investigator.name }} {{ investigator.pack.chapter > 1 ? '(Chapter ' ~ investigator.pack.chapter ~ ')' : '' }}
+	<select class="form-control" id="decklist-quick-hero" name="hero">
+		<option value="">Any hero</option>
+		{% for hero in heroes %}
+		<option value="{{ hero.code }}"{% if hero_code is defined and hero_code == hero.code %} selected="selected"{% endif %}>
+			{{ hero.name }} {% if hero.getLinkedTo().name != hero.name %}({{ hero.getLinkedTo().name }}){% endif %}
 		</option>
+		{% endfor %}
+	</select>
+
+	<select class="form-control" id="decklist-quick-aspect" name="aspect">
+		<option value="">Any aspect</option>
+		{% for faction in factions %}
+			<option value="{{ faction.code }}"{% if aspect_code is defined and aspect_code == faction.code %} selected="selected"{% endif %}>{{ faction.name }}</option>
 		{% endfor %}
 	</select>
 
@@ -25,11 +33,5 @@
 		<option {% if sort is defined and sort == 'date' %} selected="selected"{% endif %} value="date">Sort by Created</option>
 		<option {% if sort is defined and sort == 'name' %} selected="selected"{% endif %} value="name">Sort by Name</option>
 	</select>
-
-	<select class="form-control" id="decklist-quick-per" name="perPage">
-		<option {% if perPage is defined and perPage == 10 %} selected="selected"{% endif %} value="10">10 per page</option>
-		<option {% if perPage is not defined or perPage == 0 %} selected="selected"{% endif %} value="">25 per page</option>
-		<option {% if perPage is defined and perPage == 50 %} selected="selected"{% endif %} value="50">50 per page</option>
-		<option {% if perPage is defined and perPage == 100 %} selected="selected"{% endif %} value="100">100 per page</option>
-	</select>
 </div>
+

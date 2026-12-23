@@ -4,92 +4,37 @@ var cards_zoom_regexp = /card\/(\d\d\d\d\d)$/,
 	mode = 'text',
 	hide_event = 'mouseout';
 
-function getCardText(card, linked) {
-	var content;
-
+function getCardText(card) {
 	var image = card.imagesrc ? '<div class="card-thumbnail card-thumbnail-3x card-thumbnail-'+card.type_code+'" style="background-image:url('+card.imagesrc+')"></div>' : "";
-	content = image	+ '<h4 class="card-name">' + app.format.name(card) + '</h4>';
-	content = content + '<div class="card-faction">' + app.format.faction(card) + '</div>';
-	content = content + '<div><span class="card-type">'+card.type_name+((card.type_code == "agenda" || card.type_code == "act") ? '. Stage '+card.stage : '')+(card.slot ? '. '+app.format.slot(card) : '')+(card.subtype_name ? '. '+card.subtype_name : "")+'</span></div>';
-	content = content + '<div class="card-traits">' + app.format.traits(card) + '</div>';
+	var content = image
+	+ '<h4 class="card-name">' + app.format.name(card) + '</h4>'
+	+ '<div class="card-faction">' + app.format.faction(card) + '</div>'
+	+ '<div><span class="card-type">' + card.type_name + '.' + (card.stage && (card.type_code == "main_scheme" || card.type_code == 'villain' || card.type_code == 'leader') ? ' Stage ' + card.stage + '.' : '') + '</span></div>'
+	+ '<div class="card-traits">' + app.format.traits(card) + '</div>'
+	;
 
-	if (card.type_code == "agenda" || card.type_code == "act"){
-		content += '<div class="card-info">' + app.format.info(card) + '</div>';
-		content += '<div class="card-flavor">' + card.flavor + '</div><div class="card-text border-'+card.faction_code+'">' + app.format.text(card) + '</div>'
 
-		if (card.double_sided) {
-			content += '<hr />';
-			if (card.back_name){
-				content += '<h4 class="card-name">' + card.back_name + '</h4>';
-			}
-			if (card.back_flavor){
-				content += '<div class="card-flavor">' + card.back_flavor + '</div>';
-			}
-			if (card.back_text){
-				content += '<div class="card-text">' + app.format.back_text(card) + '</div>';
-			}
-		}
-	} else if (card.type_code == "location"){
-		if (card.double_sided) {
-			if (card.back_text){
-				content += '<div class="card-text">' + app.format.back_text(card) + '</div>';
-			}
-			if (card.back_flavor){
-				content += '<div class="card-flavor">' + card.back_flavor + '</div>';
-			}
-			content += '<hr />';
-		}
-		content += '<div class="card-info">' + app.format.info(card) + '</div>';
-		content += '<div class="card-text border-'+card.faction_code+'">' + app.format.text(card) + '</div>';
-	} else {
-		content += '<div class="card-info">' + app.format.info(card) + '</div>';
-		content += '<div class="card-text border-'+card.faction_code+'">' + app.format.text(card) + '</div>';
-		if (card.taboo_text){
-			content += '<div class="card-text-taboo border-'+card.faction_code+'">' + app.format.text(card, "taboo_text") + '</div>'
-		}
-		if (card.taboo_xp){
-			content += '<div class="card-text-taboo border-'+card.faction_code+'">This card costs ' + card.taboo_xp + ' additional experience</div>'
-		}
-
-		if (card.double_sided) {
-			content += '<hr />';
-			if (card.back_flavor){
-				if (card.type_code != 'investigator') {
-					content += '<div class="card-flavor">' + card.back_flavor + '</div>';
-				}
-			}
-			if (card.back_text){
-				content += '<div class="card-text border-'+card.faction_code+'">' + app.format.back_text(card) + '</div>';
-			}
+	content += '<div class="card-info">' + app.format.info(card) + '</div>';
+	if (card.double_sided){
+		if (card.back_text){
+			content += '<div class="card-text border-'+card.faction_code+'">' + app.format.back_text(card) + '</div>';
+			content += '<hr />'
 		}
 	}
-
-	if (card.victory){
-		content += '<div class="card-type">Victory ' + card.victory + '.</div>'
-	}
-
-	if (card.vengeance){
-		content += '<div class="card-type">Vengeance ' + card.vengeance + '.</div>'
-	}
-
-	if (!linked) {
-		// if not a linked card, call this again to display the new card
-		if (card.linked_card) {
-			content += '<hr />';
-			content += getCardText(card.linked_card, true);
-		}
-		content += '<div class="card-pack">' + app.format.pack(card) + '</div>';
-	}
+	content += '<div class="card-text border-'+card.faction_code+'">' + app.format.text(card) + '</div>';
+	content += '<div class="card-pack">' + app.format.pack(card) + '</div>';
 	return content;
 }
 
 function display_card_on_element(card, element, event) {
-
-	var content = '';
-
+	var content;
 	if(mode == 'text') {
-		content += getCardText(card, false);
-	} else {
+		content = getCardText(card);
+		if (card.linked_card) {
+			content += getCardText(card.linked_card);
+		}
+	}
+	else {
 		content = card.imagesrc ? '<img src="'+card.imagesrc+'">' : "";
 	}
 
@@ -98,7 +43,7 @@ function display_card_on_element(card, element, event) {
 			text : content
 		},
 		style : {
-			classes : 'card-content qtip-bootstrap qtip-thronesdb qtip-thronesdb-' + mode
+			classes : 'card-content qtip-bootstrap qtip-marvel qtip-marvel-' + mode
 		},
 		position : {
 			my : mode == 'text' ? 'center left' : 'top left',

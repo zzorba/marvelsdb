@@ -20,7 +20,6 @@ ui.read_config_from_storage = function read_config_from_storage() {
 	Config = _.extend({
 		'show-unusable': false,
 		'show-only-deck': false,
-		'show-side-deck-qty': false,
 		'display-column': 1,
 		'core-set': 2,
 		'show-suggestions': 0,
@@ -48,10 +47,9 @@ ui.init_config_buttons = function init_config_buttons() {
 		$('input[name='+radio+'][value='+Config[radio]+']').prop('checked', true);
 	});
 	// checkbox
-	['show-unusable', 'show-only-deck', 'show-side-deck-qty'].forEach(function (checkbox) {
+	['show-unusable', 'show-only-deck'].forEach(function (checkbox) {
 		if(Config[checkbox]) $('input[name='+checkbox+']').prop('checked', true);
 	})
-
 }
 
 /**
@@ -59,27 +57,8 @@ ui.init_config_buttons = function init_config_buttons() {
  * @memberOf ui
  */
 ui.set_max_qty = function set_max_qty() {
-	var cores = 0;
-	if($("[name=core]").is(":checked")){
-		cores++;
-	}
-	if($("[name=core-2]").is(":checked")){
-		cores++;
-	}
-
 	app.data.cards.find().forEach(function(record) {
-		var deck_limit = record.deck_limit;
-		if (record.customizations) {
-			record.customizations.forEach(function(choice) {
-				if (choice.option.deck_limit) {
-					deck_limit = choice.option.deck_limit;
-				}
-			});
-		}
-		var max_qty = Math.min(4, deck_limit);
-		if (record.pack_code == 'core') {
-			max_qty = Math.min(max_qty, record.quantity * cores);
-		}
+		var max_qty = Math.min(3, record.deck_limit);
 		app.data.cards.updateById(record.code, {
 			maxqty : max_qty
 		});
@@ -94,126 +73,43 @@ ui.set_max_qty = function set_max_qty() {
 ui.build_faction_selector = function build_faction_selector() {
 	//app.deck.choices.push({'faction_select':["guardian","seeker"]});
 
-	$('#faction_selector').hide();
-	$('#faction_selector_2').hide();
-	$('#deck_size_selector').hide();
-	$('#option_selector').hide();
-
-	// Changing the alternate_back can cause your deck options/choices to change.
-	if (app.deck.alternate_options && app.deck.meta && app.deck.alternate_options[app.deck.meta.alternate_back]){
-		app.deck.deck_options = app.deck.alternate_options[app.deck.meta.alternate_back];
-	}
-
-	// Now calculate the deck 'choices', which might depend on your front/back.
-	var choices = app.deck.choices ? [].concat(app.deck.choices) : [];
-	for (var i = 0; i < app.deck.deck_options.length; i++){
-		var option = app.deck.deck_options[i];
-		if (option.faction_select){
-			choices.push(option);
-			if (option.id) {
-				if (!app.deck.meta || !app.deck.meta[option.id]){
-					app.deck.meta[option.id] = option.faction_select[0];
-				}
-			} else if (!app.deck.meta || !app.deck.meta.faction_selected){
-				app.deck.meta.faction_selected = option.faction_select[0];
-			}
-		}
-		if (option.deck_size_select){
-			choices.push(option);
-			if (!app.deck.meta || !app.deck.meta.deck_size_selected){
-				app.deck.meta.deck_size_selected = option.deck_size_select[0];
-			}
-		}
-		if (option.option_select){
-			choices.push(option);
-			if (!app.deck.meta || !app.deck.meta.option_selected){
-				app.deck.meta.option_selected = option.option_select[0].id;
-			}
-		}
-	}
+	$('[data-filter=faction_selector]').hide();
 
 	$('[data-filter=faction_selector]').empty();
-	$('[data-filter=faction_selector_2]').empty();
-	$('[data-filter=deck_size_selector]').empty();
-	$('[data-filter=option_selector]').empty();
-	$('[data-filter=front_selector]').empty();
-	$('[data-filter=back_selector]').empty();
-
-
-	let faction_selector = 'faction_selector';
-	if (choices.length > 0){
-		for (var i = 0; i < choices.length; i++){
-			var choice = choices[i];
+	if (app.deck.choices && app.deck.choices.length > 0){
+		$('[data-filter=faction_selector]').show();
+		for (var i = 0; i < app.deck.choices.length; i++){
+			var choice = app.deck.choices[i];
 			if (choice.faction_select) {
-				$(`#${faction_selector}`).show();
-				if (choice.id) {
-					$(`[data-filter=${choice.id}]`).empty();
-					$(`#${faction_selector} > select`).attr('data-filter', choice.id);
-				}
 				choice.faction_select.forEach(function(faction_code){
 					var example = app.data.cards.find({"faction_code": faction_code})[0];
 					var label = $('<option value="' + faction_code + '" title="'+example.faction_name+'"><span class="icon-' + faction_code + '"></span> ' + example.faction_name + '</option>');
 					//label.tooltip({container: 'body'});
-					$(`[data-filter=${choice.id || faction_selector}]`).append(label);
-				});
-				faction_selector = 'faction_selector_2';
-			}
-			if (choice.deck_size_select) {
-				$('#deck_size_selector').show();
-				choice.deck_size_select.forEach(function(size){
-					var label = $('<option value="' + size + '" title="'+size+' Cards"> ' + size + ' Cards</option>');
-					//label.tooltip({container: 'body'});
-					$('[data-filter=deck_size_selector]').append(label);
-				});
-			}
-			if (choice.option_select) {
-				if (choice.name) {
-					$('#option_selector_name').text(choice.name);
-				}
-				$('#option_selector').show();
-				choice.option_select.forEach(function(o){
-					var label = $('<option value="' + o.id + '" title="' + o.name + '"> ' + o.name + '</option>');
-					//label.tooltip({container: 'body'});
-					$('[data-filter=option_selector]').append(label);
-				})
-			}
-			if (choice.back_select) {
-				$('#back_selector').show();
-				var label = $('<option value="" title="Original">Original</option>');
-				$('[data-filter=back_selector]').append(label);
-				choice.back_select.forEach(function(inv){
-					var card = app.data.cards.findById(inv);
-					var label = $('<option value="' + card.code + '" title="'+card.name+'"> ' + card.name + ' ('+card.pack_name+')</option>');
-					if (app.deck.meta.alternate_back && app.deck.meta.alternate_back == card.code) {
-						label.attr('selected', true);
-					}
-					$('[data-filter=back_selector]').append(label);
-				});
-			}
-			if (choice.front_select) {
-				$('#front_selector').show();
-				var label = $('<option value="" title="Original">Original</option>');
-				$('[data-filter=front_selector]').append(label);
-				choice.front_select.forEach(function(inv){
-					var card = app.data.cards.findById(inv);
-					var label = $('<option value="' + card.code + '" title="'+card.name+'"> ' + card.name + ' ('+card.pack_name+')</option>');
-					if (app.deck.meta.alternate_front && app.deck.meta.alternate_front == card.code) {
-						label.attr('selected', true);
-					}
-					$('[data-filter=front_selector]').append(label);
+					$('[data-filter=faction_selector]').append(label);
 				});
 			}
 		}
 	}
 
+	if (app.deck && app.deck.requirements && app.deck.requirements.aspects) {
+		if (app.deck.requirements.aspects == 4) {
+			$('#aspect_selector').hide();
+			$('#aspect2_selector').hide();
+		} else if (app.deck.requirements.aspects == 2) {
+			$('#aspect2_selector').show();
+		}
+	} else {
+		$('#aspect2_selector').hide();
+	}
+
 	$('[data-filter=faction_code]').empty();
 	var faction_codes = app.data.cards.distinct('faction_code').sort();
-	var neutral_index = faction_codes.indexOf('neutral');
+	var neutral_index = faction_codes.indexOf('basic');
 	faction_codes.splice(neutral_index, 1);
-	faction_codes.push('neutral');
+	faction_codes.push('basic');
 
 	faction_codes.forEach(function(faction_code) {
-		if (faction_code == "mythos"){
+		if (faction_code == "hero" || faction_code == "encounter"){
 			return;
 		}
 		var example = app.data.cards.find({"faction_code": faction_code})[0];
@@ -227,28 +123,7 @@ ui.build_faction_selector = function build_faction_selector() {
 
 	$('[data-filter=faction_code]').button();
 
-	var label = $('<label class="btn btn-default btn-sm" data-code="'
-			+ "basicweakness" + '" title="'+"Basic Weakness"+'"><input type="checkbox" name="' + "basicweakness"
-			+ '"><span class="icon-' + "basicweakness" + '"></span>' + "Basic Weakness" + '</label>');
-	label.tooltip({container: 'body'});
-	$('[data-filter=subtype_code]').append(label);
-
-	var label = $('<label class="btn btn-default btn-sm" data-code="'
-			+ "special" + '" title="'+"Character"+'"><input type="checkbox" name="' + "special"
-			+ '"><span class="icon-' + "special" + '"></span>' + "Character" + '</label>');
-	label.tooltip({container: 'body'});
-	$('[data-filter=subtype_code]').append(label);
-
-
-	var label = $('<label class="btn btn-default btn-sm" data-code="'
-			+ "campaign" + '" title="'+"Campaign"+'"><input type="checkbox" name="' + "campaign"
-			+ '"><span class="icon-' + "campaign" + '"></span>' + "Campaign" + '</label>');
-	label.tooltip({container: 'body'});
-	$('[data-filter=subtype_code]').append(label);
-
-	$('[data-filter=subtype_code]').button();
 }
-
 
 /**
  * builds the type selector
@@ -256,56 +131,26 @@ ui.build_faction_selector = function build_faction_selector() {
  */
 ui.build_type_selector = function build_type_selector() {
 	$('[data-filter=type_code]').empty();
-	['asset','event','skill', 'basicweakness'].forEach(function(type_code) {
+	['ally', 'event', 'player_side_scheme', 'resource', 'support', 'upgrade'].forEach(function(type_code) {
 		var example = app.data.cards.find({"type_code": type_code})[0];
 		// not all card types might exist
 		if (example) {
+			var displayedTypeName = example.type_name;
+			if (type_code == 'player_side_scheme') {
+				// Player Side Scheme is too long to fit in the button without overflowing
+				displayedTypeName = 'Side Scheme';
+			}
 			var label = $('<label class="btn btn-default btn-sm" data-code="'
 					+ type_code + '" title="'+example.type_name+'"><input type="checkbox" name="' + type_code
-					+ '"><span class="icon-' + type_code + '"></span>' + example.type_name + '</label>');
+					+ '"><span class="icon-' + type_code + '"></span>' + displayedTypeName + '</label>');
 			label.tooltip({container: 'body'});
 			$('[data-filter=type_code]').append(label);
 		}
 	});
 	$('[data-filter=type_code]').button();
 
-
-	var label = $('<label class="btn btn-default btn-sm" data-code="'
-			+ "xp" + '" title="'+"Level 0"+'"><input type="checkbox" name="' + "xp0"
-			+ '"><span class="icon-' + "xp" + '"></span>' + "Level 0" + '</label>');
-	label.tooltip({container: 'body'});
-	$('[data-filter=xp]').append(label);
-
-	var label = $('<label class="btn btn-default btn-sm" data-code="'
-			+ "xp" + '" title="'+"Level 1-5"+'"><input type="checkbox" name="' + "xp15"
-			+ '"><span class="icon-' + "xp" + '"></span>' + "Level 1-5" + '</label>');
-	label.tooltip({container: 'body'});
-	$('[data-filter=xp]').append(label);
-
-	$('[data-filter=xp]').button();
 }
 
-
-/**
- * builds the pack selector
- * @memberOf ui
- */
-ui.build_taboo_selector = function build_taboo_selector() {
-	$('[data-filter=taboo_code]').empty();
-
-	app.data.taboos.find({
-		active: {
-			'$eq': 1
-		}
-	}, {
-		$orderBy: {
-			id: -1
-		}
-	}).forEach(function(record) {
-		$('<option value="'+record.id+'">' + record.name + ' (' + record.date_start +')</option>').appendTo('[data-filter=taboo_code]');
-	});
-	$('<option value="">None</option>').appendTo('[data-filter=taboo_code]');
-}
 
 
 /**
@@ -321,25 +166,24 @@ ui.build_pack_selector = function build_pack_selector() {
 	var collection = {};
 	var no_collection = true;
 	if (app.user.data && app.user.data.owned_packs) {
-			var packs = app.user.data.owned_packs.split(',');
-			_.forEach(packs, function(str) {
-					collection[str] = 1;
-					no_collection = false;
-			});
+      var packs = app.user.data.owned_packs.split(',');
+      _.forEach(packs, function(str) {
+          collection[str] = 1;
+          no_collection = false;
+      });
 			//console.log(app.user.data.owned_packs, collection);
-	}
+  }
 
-	cycle_position = 1;
 
 	app.data.packs.find({
 		name: {
 			'$exists': true
 		}
 	}, {
-			$orderBy: {
-					cycle_position: 1,
-					position: 1
-			}
+	    $orderBy: {
+	        cycle_position: 1,
+	        position: 1
+	    }
 	}).forEach(function(record) {
 		// checked or unchecked ? checked by default
 		var checked = false;
@@ -372,13 +216,8 @@ ui.build_pack_selector = function build_pack_selector() {
 		if(cards.length) {
 			checked = true;
 		}
-		if (record.cycle_position != cycle_position) {
-			cycle_position = record.cycle_position;
-			$('<li><hr/></li>').appendTo('[data-filter=pack_code]');
-		}
 
-		$('<li><a href="#"><label><input data-replace-type="' + (record.reprint_type ? record.reprint_type : '') + '" data-replaces="' + (record.reprint_packs ? record.reprint_packs.join(',') : '') + '" type="checkbox" name="' + record.code + '"' + (checked ? ' checked="checked"' : '') + '>' + record.name + '</label></a></li>').appendTo('[data-filter=pack_code]');
-
+		$('<li><a href="#"><label><input type="checkbox" name="' + record.code + '"' + (checked ? ' checked="checked"' : '') + '>' + record.name + '</label></a></li>').appendTo('[data-filter=pack_code]');
 		// special case for core set 2
 		if (record.code == "core"){
 			if (collection[record.id+"-2"]){
@@ -399,9 +238,6 @@ ui.build_pack_selector = function build_pack_selector() {
 				pack_code: record.code,
 				indeck: {
 					'$gt': 1
-				},
-				quantity: {
-					'$eq': 1
 				}
 			});
 			if(cards.length) checked = true;
@@ -416,57 +252,18 @@ ui.build_pack_selector = function build_pack_selector() {
  * @memberOf ui
  */
 ui.init_selectors = function init_selectors() {
-	$('[data-filter=faction_code]').find('input[name=neutral]').prop("checked", true).parent().addClass('active');
-	var investigator = app.data.cards.findById(app.deck.get_investigator_code());
-	//console.log(investigator);
-	if (investigator.faction_code){
-		$('[data-filter=faction_code]').find('input[name='+investigator.faction_code+']').prop("checked", true).parent().addClass('active');
-	}
-	$('[data-filter=subtype_code]').find('input[name=basicweakness]').prop("checked", true).parent().addClass('active');
-	$('[data-filter=xp]').find('input[name=xp0]').prop("checked", true).parent().addClass('active');
-
-	if (app.deck.get_previous_deck()){
-		$('[data-filter=xp]').find('input[name=xp15]').prop("checked", true).parent().addClass('active');
-		$('[data-filter=xp]').find('input[name=xp0]').prop("checked", false).parent().removeClass('active');
-	} else {
-		$('[data-filter=xp]').find('input[name=xp0]').prop("checked", true).parent().addClass('active');
-		$('[data-filter=xp]').find('input[name=xp15]').prop("checked", false).parent().removeClass('active');
+	$('[data-filter=faction_code]').find('input[name=basic]').prop("checked", true).parent().addClass('active');
+	var hero = app.data.cards.findById(app.deck.get_hero_code());
+	if (hero.faction_code){
+		$('[data-filter=faction_code]').find('input[name='+hero.faction_code+']').prop("checked", true).parent().addClass('active');
 	}
 
-	if (app.deck.taboo_id){
-		$('[data-filter=taboo_code]').val(app.deck.taboo_id);
-	} else {
-		$('[data-filter=taboo_code]').val("");
+	if (app.deck.meta && app.deck.meta.faction_selected){
+		$('[data-filter=faction_selector]').val(app.deck.meta.faction_selected);
 	}
-	if (app.deck.meta){
-		Object.keys(app.deck.meta).forEach(function(key) {
-			switch (key) {
-				case 'faction_selected':
-					$('[data-filter=faction_selector]').val(app.deck.meta.faction_selected);
-					break;
-				case 'deck_size_selected':
-					$('[data-filter=deck_size_selector]').val(app.deck.meta.deck_size_selected);
-					break;
-				case 'option_selected':
-					$('[data-filter=option_selector]').val(app.deck.meta.option_selected);
-					break;
-				case 'alternate_back':
-					$('[data-filter=back_selector]').val(app.deck.meta.alternate_back);
-					break;
-				case 'alternate_front':
-					$('[data-filter=front_selector]').val(app.deck.meta.alternate_front);
-					break;
-				default:
-					// Look for an option matching the 'id' of the meta key.
-					if (investigator.deck_options) {
-						var option = investigator.deck_options.find(function(option) { return option.id === key; });
-						if (option) {
-							$(`[data-filter=${key}]`).val(app.deck.meta[key]);
-						}
-					}
-					break;
-			}
-		});
+
+	if (app.deck.meta && app.deck.meta.format){
+		$('#format').val(app.deck.meta.format);
 	}
 
 }
@@ -495,8 +292,7 @@ function check_all_inactive() {
  */
 ui.on_click_filter = function on_click_filter(event) {
 	var dropdown = $(this).closest('ul').hasClass('dropdown-menu');
-	var is_collection = $(this).id == "inline-collection";
-	if (dropdown || is_collection) {
+	if (dropdown) {
 		if (event.shiftKey) {
 			if (!event.altKey) {
 				uncheck_all_others.call(this);
@@ -516,30 +312,13 @@ ui.on_click_filter = function on_click_filter(event) {
 	}
 }
 
-ui.select_all = function select_all(event) {
-	var container = $(this).closest('div').hasClass('contains-selectables');
-	if (container) {
-		$('input[type=checkbox]', $(this).closest('div')).prop("checked", true);
-		$('input[type=checkbox]', $(this).closest('div')).first().trigger('change');
-		event.stopPropagation();
-	}
-}
-ui.select_none = function select_none(event) {
-	var container = $(this).closest('div').hasClass('contains-selectables');
-	if (container) {
-		$('input[type=checkbox]', $(this).closest('div')).prop("checked", false);
-		$('input[type=checkbox]', $(this).closest('div')).first().trigger('change');
-		event.stopPropagation();
-	}
-}
-
 /**
  * @memberOf ui
  * @param event
  */
 ui.on_input_smartfilter = function on_input_smartfilter(event) {
 	var q = $(this).val();
-	if(q.match(/^\w[:<>!]/)) app.smart_filter.update(q);
+	if(q.match(/^\w+[:<>!]/)) app.smart_filter.update(q);
 	else app.smart_filter.update('');
 	ui.refresh_list();
 }
@@ -551,7 +330,7 @@ ui.on_input_smartfilter2 = function on_input_smartfilter2(event) {
 	var q = $(this).val();
 	if(q.match(/^\w[:<>!]/)) app.smart_filter2.update(q);
 	else app.smart_filter2.update('');
-	ui.refresh_list2();
+
 }
 
 /**
@@ -561,14 +340,10 @@ ui.on_input_smartfilter2 = function on_input_smartfilter2(event) {
 ui.on_submit_form = function on_submit_form(event) {
 	var deck_json = app.deck.get_json();
 	var ignored_json = app.deck.get_ignored_json();
-	var side_json = app.deck.get_side_json();
 	var meta_json = app.deck.get_meta_json();
 	$('input[name=content]').val(deck_json);
 	$('input[name=ignored]').val(ignored_json);
-	$('input[name=side]').val(side_json);
 	$('input[name=meta]').val(meta_json);
-	$('input[name=xp_spent]').val(app.deck.get_xp_spent());
-	$('input[name=xp_adjustment]').val(app.deck.get_xp_adjustment());
 	$('input[name=description]').val($('textarea[name=description_]').val());
 	$('input[name=tags]').val($('input[name=tags_]').val());
 }
@@ -580,34 +355,21 @@ ui.on_submit_form = function on_submit_form(event) {
 ui.on_config_change = function on_config_change(event) {
 	var name = $(this).attr('name');
 	var type = $(this).prop('type');
-
-	if (name == "mode") {
-		if ($(this).val() == "special") {
-			$('#standard-section').hide();
-			$('#special-section').show();
-		} else {
-			$('#standard-section').show();
-			$('#special-section').hide();
-		}
-		ui.refresh_lists();
-		return
-	}
-
+	//console.log(name, type);
 	switch(type) {
-		case 'radio':
-			var value = $(this).val();
-			if(!isNaN(parseInt(value, 10))) value = parseInt(value, 10);
-			Config[name] = value;
-			break;
-		case 'checkbox':
-			Config[name] = $(this).prop('checked');
-			break;
+	case 'radio':
+		var value = $(this).val();
+		if(!isNaN(parseInt(value, 10))) value = parseInt(value, 10);
+		Config[name] = value;
+		break;
+	case 'checkbox':
+		Config[name] = $(this).prop('checked');
+		break;
 	}
 	ui.write_config_to_storage();
 	switch(name) {
 		case 'buttons-behavior':
 		break;
-		case 'show-side-deck-qty':
 		case 'display-column':
 		ui.update_list_template();
 		ui.refresh_lists();
@@ -630,7 +392,7 @@ ui.on_core_change = function on_core_change(event) {
 	var name = $(this).attr('name');
 	var type = $(this).prop('type');
 	if (localStorage) {
-		localStorage.setItem('set_code_' + name, $(this).is(":checked")	);
+		localStorage.setItem('set_code_' + name, $(this).is(":checked")  );
 	}
 	switch(name) {
 		case 'core':
@@ -643,26 +405,7 @@ ui.on_core_change = function on_core_change(event) {
 	}
 }
 
-/**
- * @memberOf ui
- * @param event
- */
-ui.on_taboo_change = function on_taboo_change(event) {
-	var name = $(this).attr('name');
-	var type = $(this).prop('type');
-	var value = $(this).prop('value');
 
-	app.deck.taboo_id = parseInt(value);
-	app.data.apply_taboos(app.deck.taboo_id);
-
-	// Taboo can change the investigator card.
-	app.deck.reset_limit_count();
-	ui.build_faction_selector();
-
-	// Now reset the list and mark deck as modified
-	ui.reset_list();
-	ui.on_deck_modified();
-}
 
 ui.toggle_suggestions = function toggle_suggestions() {
 	app.suggestions.number = Config['show-suggestions'];
@@ -688,57 +431,74 @@ ui.on_table_sort_click = function on_table_sort_click(event) {
 
 ui.chaos = function() {
 
-	if (!window.confirm("This will replace your deck with an Ultimatum of Chaos deck, are you sure you wish to continue? (This may not work for all investigators)")){
+	if (!window.confirm("This will replace your deck with an randomly generated deck, are you sure?")){
 		return;
 	}
 
 	var counter = 0;
 	var	filters = ui.get_filters("potato");
 	var query = app.smart_filter.get_query(filters);
-	//query['subtype_code'] = {'$ne': 'basicweakness'};
-	query['xp'] = 0;
-	query['permanent'] = false;
 
 	var cards = app.data.cards.find(query);
 	var valid_cards = [];
-	var dupes = {};
 
+	var dupes_hash = {};
 	cards.forEach(function (card) {
-		card.indeck = 0;
-		if (app.deck.can_include_card(card)){
-			if (card.duplicate_of_code) {
-				if (!dupes[card.duplicate_of_code]) {
-					dupes[card.duplicate_of_code] = true
-					valid_cards.push(card);
+		if (card.faction_code != "hero"){
+			card.indeck = 0;
+			app.deck.set_card_copies(card.code, card.indeck);
+			if (app.deck.can_include_card(card)){
+				if (card.duplicate_of_code) {
+					// if the parent card is included, use that over any other
+					var dupe = app.data.cards.findById(card.duplicate_of_code);
+					if (dupe && ui.in_selected_packs(dupe, filters)) {
+						return;
+					}
+
+					// otherwise check the list of duplicates and find the first one that is included
+					if (dupe && dupe.duplicated_by && dupe.duplicated_by.length > 0) {
+						var duped = [];
+						dupe.duplicated_by.forEach(function (another_id) {
+							var another_dupe = app.data.cards.findById(another_id);
+							if (another_dupe && ui.in_selected_packs(another_dupe, filters)) {
+								duped.push(another_dupe);
+							}
+						});
+						if (duped && duped.length > 0) {
+							if (duped[0] && duped[0].code != card.code) {
+								return;
+							}
+						}
+					}
 				}
-			} else {
-				dupes[card.code] = true
+				// this card has a duplicate. set the quantity to whichever thing has the highest
+				if (card.duplicated_by && card.duplicated_by.length > 0) {
+					card.duplicated_by.forEach(function (copyId) {
+						var dupe = app.data.cards.findById(copyId);
+						if (dupe && ui.in_selected_packs(dupe, filters)) {
+							if (dupe.maxqty > card.maxqty) {
+								card.maxqty = dupe.maxqty;
+							}
+						}
+					})
+				}
 				valid_cards.push(card);
 			}
-
 		}
 	});
 	app.deck.reset_limit_count();
 
 	var size = valid_cards.length;
-	var actual_size = valid_cards.reduce(function(a, b) { return a + b.deck_limit }, 0);
-
-	var investigator = app.data.cards.findById(app.deck.get_investigator_code());
-	var deck_size = investigator.deck_requirements.size;
-	if (app.deck.meta.deck_size_selected) {
-		for (var i=0; i<investigator.deck_options.length; i++) {
-			if (investigator.deck_options[i].deck_size_select && investigator.deck_options[i].deck_size_select.length) {
-				deck_size = parseInt(app.deck.meta.deck_size_selected, 10);
-				break;
-			}
-		}
-	}
-	if (actual_size >= deck_size){
+	var deck_size = 25;
+	if (size >= deck_size){
 		while (counter < deck_size){
 			var random_id = Math.floor(Math.random() * size)
 			var random_card = valid_cards[random_id];
 			if (random_card.indeck < random_card.deck_limit){
-				if (app.deck.can_include_card(random_card, { limit_count: true, hard_count: true })){
+				if (app.deck.can_include_card(random_card, true, true)){
+					if (random_card && random_card.faction_code != "basic") {
+						app.deck.meta.aspect = random_card.faction_code;
+					}
 					random_card.indeck++;
 					//console.log(random_card.name, random_card.indeck, counter);
 					counter++;
@@ -765,18 +525,14 @@ ui.on_list_quantity_change = function on_list_quantity_change(event) {
 	var row = $(this).closest('.card-container');
 	var code = row.data('code');
 	var quantity = parseInt($(this).val(), 10);
+//	row[quantity ? "addClass" : "removeClass"]('in-deck');
 	ui.on_quantity_change(code, quantity);
-}
-ui.on_list_side_quantity_change = function on_list_side_quantity_change(event) {
-	var row = $(this).closest('.card-container');
-	var code = row.data('code');
-	var quantity = parseInt($(this).val(), 10);
-	ui.on_side_quantity_change(code, quantity);
 }
 ui.on_suggestion_quantity_change = function on_suggestion_quantity_change(event) {
 	var row = $(event.target).closest('.card-container');
 	var code = row.data('code');
 	var quantity = parseInt($(event.target).val(), 10);
+//	row[quantity ? "addClass" : "removeClass"]('in-deck');
 	ui.on_quantity_change(code, quantity);
 }
 
@@ -786,107 +542,21 @@ ui.on_suggestion_quantity_change = function on_suggestion_quantity_change(event)
  */
 ui.on_modal_quantity_change = function on_modal_quantity_change(event) {
 	var modal = $('#cardModal');
-	var code =	modal.data('code');
-	var typeahead = modal.data('typeahead');
+	var code =  modal.data('code');
 	var quantity = parseInt($(this).val(), 10);
 	modal.modal('hide');
 	if ($(this).attr("name") == "ignoreqty"){
 		ui.on_ignore_quantity_change(code, quantity);
-	} else if ($(this).attr("name") == "sideqty") {
-		ui.on_side_quantity_change(code, quantity);
 	} else {
 		ui.on_quantity_change(code, quantity);
 	}
 
-	// if the modal is from type ahead, refocus on input
-	if (typeahead) {
-		setTimeout(function () {
-			$('#filter-text').typeahead('val', '').focus();
-		}, 100);
-	}
+	setTimeout(function () {
+		$('#filter-text').typeahead('val', '').focus();
+	}, 100);
 }
 
-
-/**
- * @memberOf ui
- * @param event
- */
-ui.on_modal_customization_change = function on_modal_customization_change(event) {
-	var modal = $('#cardModal');
-	var code = modal.data('code');
-	var target = event.target.value.split('|');
-	var index = parseInt(target[0], 10);
-	var xp = parseInt(target[1], 10)
-	ui.on_customization_change(code, index, event.target.checked ? (xp + 1) : xp);
-}
-
-/**
- * @memberOf ui
- * @param event
- */
- ui.on_modal_customization_select_change = function on_modal_customization_select_change(event) {
-	var modal = $('#cardModal');
-	var code = modal.data('code');
-	var target = event.target.value.split('|');
-	var index = parseInt(target[0], 10);
-	var xp = parseInt(target[1], 10)
-	var choice = target[2];
-	ui.on_customization_change(code, index, xp, choice);
-}
-
-
-/**
- * @memberOf ui
- * @param event
- */
- ui.on_modal_customization_radio_change = function on_modal_customization_radio_change(event) {
-	var modal = $('#cardModal');
-	var code = modal.data('code');
-	var target = event.target.value.split('|');
-	var index = parseInt(target[0], 10);
-	var xp = parseInt(target[1], 10)
-	var choice = target[2];
-	ui.on_customization_change(code, index, xp, choice);
-}
-
-/**
- * @memberOf ui
- * @param event
- */
- ui.on_modal_customization_remove_card_choice = function on_modal_customization_remove_card_choice(event) {
-	var modal = $('#cardModal');
-	var code = modal.data('code');
-	var target = event.target.value.split('|');
-	var choice_index = parseInt(target[0], 10);
-	var remove_index = parseInt(target[1], 10);
-
-	var card = app.data.cards.findById(code);
-	if (!card || !card.customizations) {
-		return;
-	}
-
-	var choice = undefined;
-	for (var i=0; i<card.customizations.length; i++) {
-		if (card.customizations[i].index === choice_index) {
-			choice = card.customizations[i];
-			break;
-		}
-	}
-	if (!choice) {
-		return;
-	}
-	var choices = (choice.choice || '').split('^');
-	var new_choices = [];
-	for(let i=0; i<choices.length; i++) {
-		if (choices[i] && i !== remove_index) {
-			new_choices.push(choices[i]);
-		}
-	}
-
-	ui.on_customization_change(code, choice_index, choice.xp, new_choices.join('^'));
-}
-
-ui.refresh_row = function refresh_row(card_code, quantity, sideQuantity) {
+ui.refresh_row = function refresh_row(card_code, quantity) {
 	// for each set of divs (1, 2, 3 columns)
 	CardDivs.forEach(function(rows) {
 		var row = rows[card_code];
@@ -894,28 +564,15 @@ ui.refresh_row = function refresh_row(card_code, quantity, sideQuantity) {
 
 		// rows[card_code] is the card row of our card
 		// for each "quantity switch" on that row
-		if (quantity !== undefined && quantity !== null) {
-			row.find('input[name="qty-' + card_code + '"]').each(function(i, element) {
-				// if that switch is NOT the one with the new quantity, uncheck it
-				// else, check it
-				if($(element).val() != quantity) {
-					$(element).prop('checked', false).closest('label').removeClass('active');
-				} else {
-					$(element).prop('checked', true).closest('label').addClass('active');
-				}
-			});
-		}
-		if (sideQuantity !== undefined && sideQuantity !== null) {
-			row.find('input[name="side-qty-' + card_code + '"]').each(function(i, element) {
-				// if that switch is NOT the one with the new quantity, uncheck it
-				// else, check it
-				if($(element).val() != sideQuantity) {
-					$(element).prop('checked', false).closest('label').removeClass('active');
-				} else {
-					$(element).prop('checked', true).closest('label').addClass('active');
-				}
-			});
-		}
+		row.find('input[name="qty-' + card_code + '"]').each(function(i, element) {
+			// if that switch is NOT the one with the new quantity, uncheck it
+			// else, check it
+			if($(element).val() != quantity) {
+				$(element).prop('checked', false).closest('label').removeClass('active');
+			} else {
+				$(element).prop('checked', true).closest('label').addClass('active');
+			}
+		});
 	});
 }
 
@@ -923,81 +580,33 @@ ui.refresh_row = function refresh_row(card_code, quantity, sideQuantity) {
  * @memberOf ui
  */
 ui.on_quantity_change = function on_quantity_change(card_code, quantity) {
+	// if no aspect is selected, select one when a card is first added
+	if (!app.deck.meta || !app.deck.meta.aspect) {
+		var card = app.data.cards.findById(card_code);
+		if (card && card.faction_code != "basic") {
+			app.deck.meta.aspect = card.faction_code;
+		}
+	} else {
+		if (app.deck.requirements && app.deck.requirements.aspects && !app.deck.meta.aspect2) {
+			var card = app.data.cards.findById(card_code);
+			if (card && card.faction_code != "basic" && app.deck.meta.aspect != card.faction_code) {
+				app.deck.meta.aspect2 = card.faction_code;
+			}
+		}
+	}
 	var update_all = app.deck.set_card_copies(card_code, quantity);
 	ui.refresh_deck();
 	app.suggestions.compute();
 	if(update_all) {
 		ui.refresh_lists();
-	} else {
+	}
+	else {
 		ui.refresh_row(card_code, quantity);
 	}
 	app.deck_history.all_changes();
 }
 ui.on_ignore_quantity_change = function on_ignore_quantity_change(card_code, quantity) {
 	var update_all = app.deck.set_card_ignores(card_code, quantity);
-	ui.refresh_deck();
-	app.deck_history.all_changes();
-}
-ui.on_side_quantity_change = function on_side_quantity_change(card_code, quantity) {
-	var update_all = app.deck.set_card_sides(card_code, quantity);
-	ui.refresh_deck();
-	if(update_all) {
-		ui.refresh_lists();
-	} else {
-		ui.refresh_row(card_code, null, quantity);
-	}
-	app.deck_history.all_changes();
-}
-ui.on_customization_change = function on_customization_change(card_code, index, xp, choice) {
-	var card = app.data.cards.findById(card_code);
-	if (!card) {
-		return;
-	}
-
-	var option = (card.customization_options && card.customization_options[index]) || {};
-	var unlocked = option.xp === xp;
-	var new_entry = {
-		index: index,
-		xp: xp,
-		option: option,
-		choice: choice,
-		unlocked: unlocked,
-		line: (card.customization_text && card.customization_text.split("\n")[index]) || '',
-	}
-
-	var customizations = [];
-	_.forEach(
-		app.deck.decode_customizations(card_code, app.deck.meta['cus_' + card_code]),
-		function(entry) {
-			if (entry.index !== index) {
-				// Keep old entries as is
-				customizations.push(entry);
-				return;
-			}
-			// Copy over the locked_xp field to the new entry.
-			new_entry.locked_xp = entry.locked_xp;
-		}
-	);
-	customizations.push(new_entry);
-	app.deck.meta['cus_' + card_code] = app.deck.encode_customizations(customizations);
-
-	if (option.deck_limit) {
-		var update = {customizations: customizations};
-		update.maxqty = unlocked ? option.deck_limit : card.deck_limit;
-		card.maxqty = update.maxqty;
-		if (card.indeck) {
-			var indeck = Math.min(card.indeck, update.maxqty);
-			update.indeck = indeck;
-			card.indeck = indeck;
-		}
-		app.data.cards.updateById(card_code, update);
-	} else {
-		app.data.cards.updateById(card_code, {customizations: customizations});
-	}
-	card.customizations = customizations.sort(function(a, b) {
-		return a.index - b.index;
-	});
-	app.card_modal.update_modal(card);
 	ui.refresh_deck();
 	app.deck_history.all_changes();
 }
@@ -1012,79 +621,23 @@ ui.setup_event_handlers = function setup_event_handlers() {
 		click : ui.on_click_filter
 	}, 'label');
 
-	$('#tab-pane-collection [data-filter]').on({
-		click : ui.on_click_filter
-	}, 'label');
-
-	$('.select-all').on({
-		click : ui.select_all
-	});
-	$('.select-none').on({
-		click : ui.select_none
-	});
-
 	$('#build_filters [data-filter]').on({
 		change : ui.refresh_list,
 		click : ui.on_click_filter
 	}, 'label');
-	$('#personal_filters [data-filter]').on({
-		change : ui.refresh_list2,
-		click : ui.on_click_filter
-	}, 'label');
 
-	$('#deck_options [data-filter=faction_selector]').on({
+
+	$('#build_filters [data-filter=faction_selector]').on({
 		change : function(event){
-			var id = event.target.attributes['data-filter'].value;
-			if (id === 'faction_selector') {
-				app.deck.meta.faction_selected = event.target.value;
-			} else {
-				app.deck.meta[id] = event.target.value;
-			}
-			ui.refresh_deck();
-			ui.refresh_lists();
-		}
-	});
-	$('#deck_options [data-filter=faction_selector_2]').on({
-		change : function(event){
-			var id = event.target.attributes['data-filter'].value;
-			if (id === 'faction_selector') {
-				app.deck.meta.faction_selected = event.target.value;
-			} else {
-				app.deck.meta[id] = event.target.value;
-			}
+			app.deck.meta.faction_selected = event.target.value;
 			ui.refresh_deck();
 			ui.refresh_lists();
 		}
 	});
 
-	$('#deck_options [data-filter=deck_size_selector]').on({
+	$('#format').on({
 		change : function(event){
-			app.deck.meta.deck_size_selected = event.target.value;
-			ui.refresh_deck();
-			ui.refresh_lists();
-		}
-	});
-
-	$('#deck_options [data-filter=option_selector]').on({
-		change : function(event){
-			app.deck.meta.option_selected = event.target.value;
-			ui.refresh_deck();
-			ui.refresh_lists();
-		}
-	});
-
-	$('#deck_options [data-filter=back_selector]').on({
-		change : function(event){
-			app.deck.meta.alternate_back = event.target.value;
-			ui.build_faction_selector();
-			ui.refresh_deck();
-			ui.refresh_lists();
-		}
-	});
-
-	$('#deck_options [data-filter=front_selector]').on({
-		change : function(event){
-			app.deck.meta.alternate_front = event.target.value;
+			app.deck.meta.format = event.target.value;
 			ui.refresh_deck();
 			ui.refresh_lists();
 		}
@@ -1115,16 +668,10 @@ ui.setup_event_handlers = function setup_event_handlers() {
 	});
 
 	$('#config-options').on('change', 'input', ui.on_config_change);
-	$('[data-filter=pack_code]').on('change', 'input', ui.on_core_change);
-	$('[data-filter=taboo_code]').on('change', ui.on_taboo_change);
-	$('#collection').on('change', '.qty', ui.on_list_quantity_change);
-	$('#special-collection').on('change', '.qty', ui.on_list_quantity_change);
-	$('#collection').on('change', '.sideqty', ui.on_list_side_quantity_change);
-	$('#special-collection').on('change', '.sideqty', ui.on_list_side_quantity_change);
+	$('#global_filters [data-filter=pack_code]').on('change', 'input', ui.on_core_change);
 
-	$('#deck').on('click', 'a[data-random]', ui.select_basic_weakness);
-	$('#deck').on('click', '#xp_up', ui.on_adjust_xp_up);
-	$('#deck').on('click', '#xp_down', ui.on_adjust_xp_down);
+	$('#collection').on('change', 'input[type=radio]', ui.on_list_quantity_change);
+	$('#special-collection').on('change', 'input[type=radio]', ui.on_list_quantity_change);
 
 	$('#global_filters').on('click', '#chaos', ui.chaos);
 
@@ -1133,65 +680,21 @@ ui.setup_event_handlers = function setup_event_handlers() {
 		var num = parseInt(event.which, 10) - 48;
 		$('#cardModal .modal-qty input[type=radio][value=' + num + ']').trigger('change');
 	});
-	$('#cardModal').on('change', 'input[class=qty]', ui.on_modal_quantity_change);
-	$('#cardModal').on('change', 'input[type=checkbox]', ui.on_modal_customization_change);
-	$('#cardModal').on('change', 'select', ui.on_modal_customization_select_change);
-	$('#cardModal').on('change', 'input[class=customize]', ui.on_modal_customization_radio_change);
-	$('#cardModal').on('click', 'button[class=remove-card-choice]', ui.on_modal_customization_remove_card_choice);
+	$('#cardModal').on('change', 'input[type=radio]', ui.on_modal_quantity_change);
 
 	$('thead').on('click', 'a[data-sort]', ui.on_table_sort_click);
-}
-
-ui.on_adjust_xp_up = function on_adjust_xp_up() {
-	app.deck.set_xp_adjustment(app.deck.get_xp_adjustment()+1);
-	app.deck_history && app.deck_history.setup('#history');
-}
-ui.on_adjust_xp_down = function on_adjust_xp_down() {
-	app.deck.set_xp_adjustment(app.deck.get_xp_adjustment()-1);
-	app.deck_history && app.deck_history.setup('#history');
-}
-
-ui.select_basic_weakness = function select_basic_weakness() {
-	// replace the random weakness card in the deck with a random weakness
-	var weaknesses = app.data.cards.find({"subtype_code" : "basicweakness"});
-	var filtered_weaknesses = [];
-	weaknesses.forEach(function (card){
-		//console.log(card);
-
-		if($("[name="+card.pack_code+"]").is(":checked") && card.code != "01000" && card.indeck < card.maxqty){
-			filtered_weaknesses.push(card);
-		}
-	});
-	if (filtered_weaknesses.length > 0){
-		var weakness = filtered_weaknesses[ Math.round(Math.random(0, 1) * (filtered_weaknesses.length-1)) ];
-		if ($(this) && $(this).data("random")){
-			ui.on_quantity_change($(this).data("random"), 0);
-		}
-		ui.on_quantity_change(weakness.code, weakness.indeck+1);
-	}
 
 }
 
 ui.in_selected_packs = function in_selected_packs(card, filters) {
 	var found = false;
-	if (card && filters && filters['$and']) {
-		filters['$and'].forEach(function(fragment) {
-			if (fragment['$or']) {
-				fragment['$or'].forEach(function(orFragment) {
-					if (orFragment.pack_code && orFragment.pack_code['$in'] && orFragment.pack_code['$in'].indexOf(card.pack_code) > -1) {
-						if (orFragment.encounter_code && orFragment.encounter_code['$exists'] === true && card.encounter_code) {
-							found = true;
-						} else if (orFragment.encounter_code && orFragment.encounter_code['$exists'] === false && !card.encounter_code) {
-							found = true;
-						} else if (!orFragment.encounter_code) {
-							found = true;
-						}
-					}
-				})
+	if (card && filters && filters.pack_code && filters.pack_code['$in']) {
+		filters.pack_code['$in'].forEach(function(pack_code) {
+			if (pack_code == card.pack_code) {
+				found = true;
 			}
 		})
 	}
-
 	return found;
 }
 
@@ -1201,145 +704,45 @@ ui.in_selected_packs = function in_selected_packs(card, filters) {
  */
 ui.get_filters = function get_filters(prefix) {
 	var filters = {};
-	var target = "#build_filters [data-filter], #inline-collection";
+	var target = "#build_filters [data-filter], #global_filters [data-filter]";
 	if (prefix){
-		target = "#"+prefix+"_filters [data-filter], #inline-collection";
+		target = "#"+prefix+"_filters [data-filter], #global_filters [data-filter]";
 	}
-	var fragments = [];
-	var playerReplacements = [];
-	var encounterReplacements = [];
-
 	$(target).each(
 		function(index, div) {
 			var column_name = $(div).data('filter');
 			var arr = [];
-			if(column_name == "subtype_code"){
-				if($("input[name=basicweakness]").prop('checked')) {
-					filters[column_name] = {
-						'$in': ['basicweakness']
-					};
-				} else if($("input[name=special]").prop('checked')) {
-					filters['encounter_code'] = {
-						'$exists': false
-					};
-
-					filters['$or'] = [
-						{
-							"subtype_code": {
-								'$nin': ['basicweakness']
-							}
-						},{
-							"subtype_code": {
-								'$exists': false
-							}
-						}
-					];
-
-					//console.log(filters);
-				} else if($("input[name=specialweakness]").prop('checked')) {
-					filters['subtype_code'] = {
-						'$in': ['weakness']
-					};
-					filters['encounter_code'] = {
-						'$exists': false
-					};
-				} else if($("input[name=campaign]").prop('checked')) {
-					filters['encounter_code'] = {
-						'$exists': true
-					};
-				} else {
-					filters['xp'] = {
-						'$exists': false
-					};
+			$(div).find("input[type=checkbox]").each(
+				function(index, elt) {
+					if($(elt).prop('checked')) arr.push($(elt).attr('name'));
 				}
-			} else {
-				$(div).find("input[type=checkbox]").each(
-					function(index, elt) {
-						if ($(elt).attr('name') == "xp0"){
-							if($(elt).prop('checked')) arr.push(0);
-						} else if ($(elt).attr('name') == "xp15") {
-							// search for any xp value from 1-5
-							if($(elt).prop('checked')) {
-								arr.push(1);
-								arr.push(2);
-								arr.push(3);
-								arr.push(4);
-								arr.push(5);
-							}
-						} else {
-							if ($(elt).attr('name') == "core-2"){
-								if($(elt).prop('checked')) arr.push("core");
-							}else {
-								if($(elt).prop('checked')) {
-									arr.push($(elt).attr('name'));
-									if ($(elt).data('replaces')) {
-										// if a pack replaces another pack, need to add special filter for those packs and the type
-										var replaces = $(elt).data('replaces').split(',');
-										replaces.forEach(function(replace) {
-											if ($(elt).data('replace-type') == "campaign") {
-												encounterReplacements.push(replace);
-											} else {
-												playerReplacements.push(replace);
-											}
-										})
-									}
-								}
-							}
-
-						}
-					}
-				);
-				if(arr.length) {
-					// check both faction codes
-					if (column_name == "faction_code"){
-						fragments.push(
-							{
-								'$or': [
-									{"faction_code": { '$in': arr }},
-									{"faction2_code": { '$in': arr }},
-									{"faction3_code": { '$in': arr }}
-								]
-							}
-						)
-					} else if (column_name == "pack_code"){
-						fragments.push(
-								{
-									'$or': [
-										{"pack_code": { '$in': arr }},
-										{"pack_code": { '$in': playerReplacements }, "encounter_code": { '$exists': false }},
-										{"pack_code": { '$in': encounterReplacements }, "encounter_code": { '$exists': true } },
-									]
-								}
-							)
-					} else {
-						filters[column_name] = {
-							'$in': arr
-						};
-					}
-
+			);
+			if(arr.length) {
+				// check both faction codes
+				if (column_name == "faction_code"){
+					filters['$or'] = [
+						{"faction_code": { '$in': arr }},
+						{"faction2_code": { '$in': arr }}
+					];
+				} else {
+					filters[column_name] = {
+						'$in': arr
+					};
 				}
 			}
 		}
 	);
-	if (!filters['xp']){
-		filters['xp'] = {};
-	}
-	if (prefix){
-		filters['xp']['$exists'] = false;
-	} else {
-		filters['xp']['$exists'] = true;
-	}
 
-	// for complex queries combine them into an and block
-	if (fragments.length) {
-		filters['$and'] = fragments;
+	if ($('#format').val() == "current"){
+		filters['pack_legacy'] = false;
 	}
 
 	filters['deck_limit'] = {};
 	filters['deck_limit']['$exists'] = true;
-
+	//console.log(filters);
 	return filters;
 }
+
 
 /**
  * updates internal variables when display columns change
@@ -1351,16 +754,14 @@ ui.update_list_template = function update_list_template() {
 		DisplayColumnsTpl = _.template(
 			'<tr>'
 				+ '<td><div class="btn-group" data-toggle="buttons"><%= radios %></div></td>'
-				+ '<td><a class="card card-tip fg-<%= card.faction_code %> <% if (typeof(card.faction2_code) !== "undefined") { %> fg-dual <% } %>" data-code="<%= card.code %>" href="<%= url %>" data-target="#cardModal" data-remote="false" data-toggle="modal">'
-				+ '<%= card.name %><% if (card.subname && card.type_code === "treachery") { %> (<%= card.subname %>) <% } %></a>'
-				+ '<% if (card.taboo) { %> <span class="icon-tablet" style="color:purple;" title="Is mutated by the current taboo list"></span> <% } %>'
+				+ '<td><span class="fa fa-circle fg-<%= card.faction_code %>"></span> <a class="card card-tip <% if (typeof(card.faction2_code) !== "undefined") { %> fg-dual <% } %>" data-code="<%= card.code %>" href="<%= url %>" data-target="#cardModal" data-remote="false" data-toggle="modal">'
+				+ '<%= card.name %></a>'
 				+ '<% if (card.exceptional) { %> <span class="icon-eldersign" style="color:orange;" title="Exceptional. Double xp cost and limit one per deck."></span> <% } %>'
 				+ '</td>'
-				+ '<td class="xp"><%= card.xp %></td>'
+				+ '<td class="resources"><%= resources %></td>'
 				+ '<td class="cost"><%= card.cost %></td>'
-				+ '<td class="type" style="text-align : left;"><span class="" title="<%= card.type_name %>"><%= card.type_name %></span> <% if (card.slot) { %> - <%= app.format.slot(card) %> <% } %></td>'
+				+ '<td class="type" style="text-align : left;"><span class="" title="<%= card.type_name %>"><%= card.type_name %></span> <% if (card.slot) { %> - <%= card.slot %> <% } %></td>'
 				+ '<td class="faction"><span class="fg-<%= card.faction_code %>" title="<%= card.faction_name %>"><%= card.faction_name %></span></td>'
-				// + '<% if (sideRadios) { %><td><div class="btn-group" data-toggle="buttons"><%= sideRadios %></div></td><% } %>'
 			+ '</tr>'
 		);
 		break;
@@ -1368,9 +769,9 @@ ui.update_list_template = function update_list_template() {
 		DisplayColumnsTpl = _.template(
 			'<div class="col-sm-6">'
 				+ '<div class="media">'
-					+ '<div class="media-left"><img class="media-object"	onerror="this.onerror=null;this.src=\'/bundles/cards/<%= card.code %>.png\';" src="/bundles/cards/<%= card.code %>.jpg" alt="<%= card.name %><% if (card.subname && card.type_code === "treachery") { %> (<%= card.subname %>) <% } %>"></div>'
+					+ '<div class="media-left"><img class="media-object"  onerror="this.onerror=null;this.src=\'/bundles/cards/<%= card.code %>.png\';" src="/bundles/cards/<%= card.code %>.jpg" alt="<%= card.name %>"></div>'
 					+ '<div class="media-body">'
-						+ '<h4 class="media-heading"><a class="card card-tip" data-code="<%= card.code %>" href="<%= url %>" data-target="#cardModal" data-remote="false" data-toggle="modal"><%= card.name %><% if (card.subname && card.type_code === "treachery") { %> (<%= card.subname %>) <% } %></a></h4>'
+						+ '<h4 class="media-heading"><a class="card card-tip" data-code="<%= card.code %>" href="<%= url %>" data-target="#cardModal" data-remote="false" data-toggle="modal"><%= card.name %></a></h4>'
 						+ '<div class="btn-group" data-toggle="buttons"><%= radios %></div>'
 					+ '</div>'
 				+ '</div>'
@@ -1381,9 +782,9 @@ ui.update_list_template = function update_list_template() {
 		DisplayColumnsTpl = _.template(
 			'<div class="col-sm-4">'
 				+ '<div class="media">'
-					+ '<div class="media-left"><img class="media-object" onerror="this.onerror=null;this.src=\'/bundles/cards/<%= card.code %>.png\';" src="/bundles/cards/<%= card.code %>.jpg" alt="<%= card.name %><% if (card.subname && card.type_code === "treachery") { %> (<%= card.subname %>) <% } %>"></div>'
+					+ '<div class="media-left"><img class="media-object" onerror="this.onerror=null;this.src=\'/bundles/cards/<%= card.code %>.png\';" src="/bundles/cards/<%= card.code %>.jpg" alt="<%= card.name %>"></div>'
 					+ '<div class="media-body">'
-						+ '<h5 class="media-heading"><a class="card card-tip" data-code="<%= card.code %>" href="<%= url %>" data-target="#cardModal" data-remote="false" data-toggle="modal"><%= card.name %><% if (card.subname && card.type_code === "treachery") { %> (<%= card.subname %>) <% } %></a></h5>'
+						+ '<h5 class="media-heading"><a class="card card-tip" data-code="<%= card.code %>" href="<%= url %>" data-target="#cardModal" data-remote="false" data-toggle="modal"><%= card.name %></a></h5>'
 						+ '<div class="btn-group" data-toggle="buttons"><%= radios %></div>'
 					+ '</div>'
 				+ '</div>'
@@ -1399,13 +800,21 @@ ui.update_list_template = function update_list_template() {
  */
 ui.build_row = function build_row(card) {
 	var radios = '', radioTpl = _.template(
-		'<label class="btn btn-xs btn-default <%= active %>"><input type="radio" class="qty" name="qty-<%= card.code %>" value="<%= i %>"><%= i %></label>'
+		'<label class="btn btn-xs btn-default <%= active %>"><input type="radio" name="qty-<%= card.code %>" value="<%= i %>"><%= i %></label>'
 	);
-
-	var sideRadios = '', sideRadioTpl = _.template(
-		'<label class="btn btn-xs btn-default <%= active %>"><input type="radio" class="sideqty" name="side-qty-<%= card.code %>" value="<%= i %>"><%= i %></label>'
-	);
-
+	var $span = $('<span>');
+	if(card.resource_physical && card.resource_physical > 0) {
+		$span.append(app.format.resource(card.resource_physical, 'physical'));
+	}
+	if(card.resource_mental && card.resource_mental > 0) {
+		$span.append(app.format.resource(card.resource_mental, 'mental'));
+	}
+	if(card.resource_energy && card.resource_energy > 0) {
+		$span.append(app.format.resource(card.resource_energy, 'energy'));
+	}
+	if(card.resource_wild && card.resource_wild > 0) {
+		$span.append(app.format.resource(card.resource_wild, 'wild'));
+	}
 	//console.log(card.name, card.maxqty, card.quantity);
 	for (var i = 0; i <= card.maxqty; i++) {
 		radios += radioTpl({
@@ -1415,19 +824,9 @@ ui.build_row = function build_row(card) {
 		});
 	}
 
-	if (Config['show-side-deck-qty']) {
-		for (var i = 0; i <= card.maxqty; i++) {
-			sideRadios += sideRadioTpl({
-				i: i,
-				active: (i == card.indeck ? ' active' : ''),
-				card: card
-			});
-		}
-	}
-
 	var html = DisplayColumnsTpl({
 		radios: radios,
-		// sideRadios: sideRadios,
+		resources: $span.html(),
 		url: Routing.generate('cards_zoom', {card_code:card.code}),
 		card: card
 	});
@@ -1442,7 +841,6 @@ ui.reset_list = function reset_list() {
 
 ui.refresh_lists = function refresh_lists() {
 	ui.refresh_list();
-	ui.refresh_list2();
 }
 
 /**
@@ -1458,26 +856,44 @@ ui.refresh_list = _.debounce(function refresh_list() {
 	var container = $('#collection-table');
 	var	filters = ui.get_filters();
 	var query = app.smart_filter.get_query(filters);
+	query['card_set_code'] = {
+		'$exists': false
+	};
 	var orderBy = {};
-
 	SortKey.split('|').forEach(function (key) {
 		orderBy[key] = SortOrder;
 	});
 	if(SortKey !== 'name') orderBy['name'] = 1;
 	var cards = app.data.cards.find(query, {'$orderBy': orderBy});
 	var divs = CardDivs[ Config['display-column'] - 1 ];
-
+	var dupes_hash = {};
 	cards.forEach(function (card) {
 		if (Config['show-only-deck'] && !card.indeck) return;
-		var unusable = !app.deck.can_include_card(card, { customizations: true });
+		var unusable = !app.deck.can_include_card(card);
 		if (!Config['show-unusable'] && unusable) return;
 
 		// if this card is a duplicate of another
-		// hide this card if the other card is included
 		if (card.duplicate_of_code) {
+			// if the parent card is included, use that over any other
 			var dupe = app.data.cards.findById(card.duplicate_of_code);
 			if (dupe && ui.in_selected_packs(dupe, filters)) {
 				return;
+			}
+
+			// otherwise check the list of duplicates and find the first one that is included
+			if (dupe && dupe.duplicated_by && dupe.duplicated_by.length > 0) {
+				var duped = [];
+				dupe.duplicated_by.forEach(function (another_id) {
+					var another_dupe = app.data.cards.findById(another_id);
+					if (another_dupe && ui.in_selected_packs(another_dupe, filters)) {
+						duped.push(another_dupe);
+					}
+				});
+				if (duped && duped.length > 0) {
+					if (duped[0] && duped[0].code != card.code) {
+						return
+					}
+				}
 			}
 		}
 		// this card has a duplicate. set the quantity to whichever thing has the highest
@@ -1491,6 +907,7 @@ ui.refresh_list = _.debounce(function refresh_list() {
 				}
 			})
 		}
+
 		var row = divs[card.code];
 		if(!row) row = divs[card.code] = ui.build_row(card);
 
@@ -1519,61 +936,6 @@ ui.refresh_list = _.debounce(function refresh_list() {
 	});
 }, 250);
 
-
-/**
- * destroys and rebuilds the list of available cards
- * don't fire unless 250ms has passed since last invocation
- * @memberOf ui
- */
-ui.refresh_list2 = _.debounce(function refresh_list2() {
-	$('#special-collection-table').empty();
-	$('#special-collection-grid').empty();
-
-	var counter = 0,
-		container = $('#special-collection-table'),
-		filters = ui.get_filters("personal"),
-		query = app.smart_filter2.get_query(filters),
-		orderBy = {};
-
-	SortKey.split('|').forEach(function (key ) {
-		orderBy[key] = SortOrder;
-	});
-	if(SortKey !== 'name') orderBy['name'] = 1;
-	var cards = app.data.cards.find(query, {'$orderBy': orderBy});
-	var divs = CardDivs[ Config['display-column'] - 1 ];
-
-	cards.forEach(function (card) {
-		if (Config['show-only-deck'] && !card.indeck) return;
-		var unusable = !app.deck.can_include_card(card, { customizations: true });
-		if (!Config['show-unusable'] && unusable) return;
-
-		var row = divs[card.code];
-		if(!row) row = divs[card.code] = ui.build_row(card);
-
-		row.data("code", card.code).addClass('card-container');
-
-		row.find('input[name="qty-' + card.code + '"]').each(
-			function(i, element) {
-				if($(element).val() == card.indeck) {
-					$(element).prop('checked', true).closest('label').addClass('active');
-				} else {
-					$(element).prop('checked', false).closest('label').removeClass('active');
-				}
-			}
-		);
-
-		if (unusable) {
-			row.find('label').addClass("disabled").find('input[type=radio]').attr("disabled", true);
-		}
-
-		if (Config['display-column'] > 1 && (counter % Config['display-column'] === 0)) {
-			container = $('<div class="row"></div>').appendTo($('#special-collection-grid'));
-		}
-
-		container.append(row);
-		counter++;
-	});
-}, 250);
 
 /**
  * called when the deck is modified and we don't know what has changed
@@ -1605,19 +967,7 @@ ui.setup_typeahead = function setup_typeahead() {
 	function findMatches(q, cb) {
 		if(q.match(/^\w:/)) return;
 		var regexp = new RegExp(q, 'i');
-		var all_cards = app.data.cards.find({name: regexp});
-		var cards = [];
-		for (var i=0; i<all_cards.length; i++) {
-			var card = all_cards[i];
-			if (!card) {
-				continue;
-			}
-			if (card.duplicate_of_code) {
-				continue;
-			}
-			cards.push(card);
-		}
-		cb(cards);
+		cb(app.data.cards.find({name: regexp}));
 	}
 
 	$('#filter-text').typeahead({
@@ -1626,58 +976,10 @@ ui.setup_typeahead = function setup_typeahead() {
 		minLength: 2
 	},{
 		name : 'cardnames',
-		display: function(data) {
-			return data.name;
-		},
-		source: findMatches,
-		templates: {
-			suggestion: function (data){
-				var value = data.name;
-				if (data.xp && data.xp > 0) {
-					value = value+' ('+data.xp+')';
-				}
-				if (data.subname && (
-					(data.type_code === 'asset') &&
-					(!data.real_traits || data.real_traits.indexOf('Ally.') === -1) &&
-					data.xp
-				)) {
-					value = value + ' - <i>' + data.subname + '</i>';
-				} else if (data.subname && data.type_code === 'treachery') {
-					value = value + ' (' + data.subname + ')';
-				}
-				return '<div>' + value + '</div>';
-			}
-		}
+		displayKey: 'name',
+		source: findMatches
 	});
-	$('#filter-text-personal').typeahead({
-		hint: true,
-		highlight: true,
-		minLength: 2
-	},{
-		name : 'cardnames-personal',
-		display: function(data) {
-			return data.name;
-		},
-		source: findMatches,
-		templates: {
-			suggestion: function (data){
-				var value = data.name;
-				if (data.xp && data.xp > 0) {
-					value = value + ' (' + data.xp + ')';
-				}
-				if (data.subname &&
-					(data.type_code === 'asset') &&
-					(!data.real_traits || data.real_traits.indexOf('Ally.') === -1) &&
-					data.xp
-				) {
-					value = value + ' - <i>' + data.subname + '</i>';
-				} else if (data.subname && data.type_code === 'treachery') {
-					value = value + ' (' + data.subname + ')';
-				}
-				return '<div>' + value + '</div>';
-			}
-		}
-	});
+
 }
 
 ui.update_sort_caret = function update_sort_caret() {
@@ -1690,13 +992,6 @@ ui.init_filter_help = function init_filter_help() {
 	$('#filter-text-button').popover({
 		container: 'body',
 		content: app.smart_filter.get_help(),
-		html: true,
-		placement: 'bottom',
-		title: 'Smart filter syntax'
-	});
-	$('#filter-text-personal-button').popover({
-		container: 'body',
-		content: app.smart_filter2.get_help(),
 		html: true,
 		placement: 'bottom',
 		title: 'Smart filter syntax'
@@ -1727,7 +1022,6 @@ ui.on_dom_loaded = function on_dom_loaded() {
 	app.markdown && app.markdown.setup('#description', '#description-preview')
 	app.draw_simulator && app.draw_simulator.on_dom_loaded();
 	app.card_modal && $('#filter-text').on('typeahead:selected typeahead:autocompleted', app.card_modal.typeahead);
-	app.card_modal && $('#filter-text-personal').on('typeahead:selected typeahead:autocompleted', app.card_modal.typeahead);
 };
 
 /**
@@ -1747,7 +1041,6 @@ ui.on_all_loaded = function on_all_loaded() {
 	ui.build_faction_selector();
 	ui.build_type_selector();
 	ui.build_pack_selector();
-	ui.build_taboo_selector();
 	ui.init_selectors();
 	// for now this needs to be done here
 	ui.set_max_qty();
@@ -1756,8 +1049,8 @@ ui.on_all_loaded = function on_all_loaded() {
 	ui.setup_typeahead();
 	ui.setup_dataupdate();
 
-	var investigator = app.data.cards.findById(app.deck.get_investigator_code());
-	app.suggestions.query("sugg-"+investigator.code);
+	var hero = app.data.cards.findById(app.deck.get_hero_code());
+	app.suggestions.query("sugg-"+hero.code);
 
 };
 

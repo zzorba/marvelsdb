@@ -12,11 +12,10 @@
 
 {% block body %}
 <div class="main white container">
-	
+
 	<div class="row">
 		<div class="col-sm-8">
 			<form action="{{ url|raw }}" method="post" enctype="application/x-www-form-urlencoded">
-				{% if deck.id %} <p>Publish a deck to share it with the community or to ask for feedback. DO NOT publish a deck if you just want to make it available for Table Top Simulator (Simply make your deck public instead).</p> {% endif %}
 				<input type="hidden" name="deck_id" value="{% if deck is not null %}{{ deck.id }}{% endif %}">
 				<div class="form-group">
 					<label for="name">Name</label>
@@ -42,7 +41,7 @@
 			</form>
 		</div>
 		<div class="col-sm-4">
-			<div class="btn-group pull-right">
+			<div class="btn-group">
 				<button type="button" class="btn btn-xs btn-default dropdown-toggle " data-toggle="dropdown">
 					<span class="fa fa-sort"></span> <span class="hidden-xs">Sort Deck</span> <span class="caret"></span>
 				</button>

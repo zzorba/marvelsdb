@@ -35,19 +35,7 @@
     	function findMatches(q, cb) {
     		if(q.match(/^\w:/)) return;
     		var regexp = new RegExp(q, 'i');
-				var all_cards = app.data.cards.find({name: regexp, deck_limit: {$gte: 1}});
-				var cards = [];
-				for (var i=0; i<all_cards.length; i++) {
-					var card = all_cards[i];
-					if (!card) {
-						continue;
-					}
-					if (card.duplicate_of_code) {
-						continue;
-					}
-					cards.push(card);
-				}
-				cb(cards);
+    		cb(app.data.cards.find({name: regexp}));
     	}
 
     	$('#card').typeahead({
@@ -56,26 +44,29 @@
     		minLength: 2
     	},{
     		name : 'cardnames',
-    		displayKey: 'name',
     		source: findMatches,
-				templates: {
-					suggestion: _.template('<div><strong class="fg-<%= faction_code %>"><%= name %> <% if (typeof(xp) !== "undefined" && xp) { %>[<%= xp %>]<% } %></strong> (<%= type_name %>, <%= pack_name %> #<%= position %>)</div>')
-				}
+			displayKey: 'name',
+			templates: {
+				suggestion: _.template('<div><strong class="fg-<%= faction_code%>"><%= name %></strong> (<%= type_name %>, <%= pack_name %> #<%= position %>)</div>')
+			}
     	});
 
 
-        $('#card').on('typeahead:selected typeahead:autocompleted', function(event, data) {
-            var card = app.data.cards.find({
-                code : data.code
-            })[0];
-            var line = $('<p class="fg-'+card.faction_code+'" style="padding: 3px 5px;border-radius: 3px;border: 1px solid silver"><button type="button" class="close" aria-hidden="true">&times;</button><input type="hidden" name="cards[]" value="'+card.code+'">'+
-							'<strong>' + card.name + (card.xp ? ' [' + card.xp + ']' : '') + '</strong> (' + card.pack_name + ' #' + card.position + ')</p>');
-            line.on({
-                click: function(event) { line.remove(); }
-            });
-            line.insertBefore($('#card'));
-            $(event.target).typeahead('val', '');
-        });
+			$('#card').on('typeahead:selected typeahead:autocompleted', function(event, data) {
+					var card = app.data.cards.find({
+							code : data.code
+					})[0];
+					var line = $('<p'+
+				' style="padding: 6px 5px;border-radius: 3px;border: 1px solid silver; background-color: #fff;"><button type="button" class="close" aria-hidden="true">&times;</button>'+
+				'<input type="hidden" name="cards[]" value="'+card.code+'">'+
+									'<strong class="fg-'+card.faction_code+
+				'">' + card.name + '</strong> (' + card.pack_name + ' #' + card.position + ') </p>');
+					line.on({
+							click: function(event) { line.remove(); }
+					});
+					line.insertBefore($('#card'));
+					$(event.target).typeahead('val', '');
+			});
 
     }
 
@@ -84,44 +75,48 @@
 	 * @memberOf ui
 	 */
 	ui.on_dom_loaded = function on_dom_loaded() {
-		ui.setup_typeahead();
-		$('#allowed_packs').on('change', ui.handle_checkbox_change);
+        ui.setup_typeahead();
+    	$('#allowed_packs').on('change', ui.handle_checkbox_change);
 			$('#allowed_collection_packs').on('click', ui.handle_select_collection_packs);
 
-		$('#select_all').on('click', function (event) {
-			$('#allowed_packs').find('input[type="checkbox"]:not(:checked)').prop('checked', true);
-			ui.handle_checkbox_change();
-			return false;
-		});
+    	$('#select_all').on('click', function (event) {
+    		$('#allowed_packs').find('input[type="checkbox"]:not(:checked)').prop('checked', true);
+    		ui.handle_checkbox_change();
+    		return false;
+    	});
 
-		$('#select_none').on('click', function (event) {
-			$('#allowed_packs').find('input[type="checkbox"]:checked').prop('checked', false);
-			ui.handle_checkbox_change();
-			return false;
-		});
+    	$('#select_none').on('click', function (event) {
+    		$('#allowed_packs').find('input[type="checkbox"]:checked').prop('checked', false);
+    		ui.handle_checkbox_change();
+    		return false;
+    	});
 
-		$('#decklist-quick-investigator').on('change', function (event) {
-			ui.update_url('investigator', event.currentTarget.value);
-			return false;
-		});
-		$('#decklist-quick-tag').on('change', function (event) {
-			ui.update_url('tag', event.currentTarget.value);
-			return false;
-		});
-		$('#decklist-quick-sort').on('change', function (event) {
-			ui.update_url('sort', event.currentTarget.value);
-			return false;
-		});
-		$('#decklist-quick-category').on('change', function (event) {
-			ui.update_url('category', event.currentTarget.value);
-			return false;
-		});
-		$('#decklist-quick-collection').on('change', function (event) {
-			ui.update_url('collection', event.currentTarget.value);
-			return false;
-		});
-		$('#toggle-advanced-decklist-search').on('click', function (event) {
-			if ($('.decklists-advanced-search-expanded').length > 0) {
+			$('#decklist-quick-aspect').on('change', function (event) {
+    		ui.update_url('aspect', event.currentTarget.value);
+    		return false;
+    	});
+			$('#decklist-quick-hero').on('change', function (event) {
+    		ui.update_url('hero', event.currentTarget.value);
+    		return false;
+    	});
+			$('#decklist-quick-tag').on('change', function (event) {
+    		ui.update_url('tag', event.currentTarget.value);
+    		return false;
+    	});
+			$('#decklist-quick-sort').on('change', function (event) {
+    		ui.update_url('sort', event.currentTarget.value);
+    		return false;
+    	});
+			$('#decklist-quick-category').on('change', function (event) {
+    		ui.update_url('category', event.currentTarget.value);
+    		return false;
+    	});
+			$('#decklist-quick-collection').on('change', function (event) {
+    		ui.update_url('collection', event.currentTarget.value);
+    		return false;
+    	});
+			$('#toggle-advanced-decklist-search').on('click', function (event) {
+    		if ($('.decklists-advanced-search-expanded').length > 0) {
 					$('.decklists-advanced-search-expanded').removeClass('decklists-advanced-search-expanded');
 					$('.decklists-advanced-search-toggle span').removeClass('fa-caret-up');
 					$('.decklists-advanced-search-toggle span').addClass('fa-caret-down');
@@ -130,7 +125,19 @@
 					$('.decklists-advanced-search-toggle span').removeClass('fa-caret-down');
 					$('.decklists-advanced-search-toggle span').addClass('fa-caret-up');
 				}
-		});
+    	});
+			$('#decklist-search-form').on('submit', function (event) {
+    		$('#decklist-search-form input').each(function(index) {
+					if ($(this) && !$(this).val()) {
+						$(this).prop("disabled", true);
+					}
+				})
+				$('#decklist-search-form select').each(function(index) {
+					if ($(this) && !$(this).val()) {
+						$(this).prop("disabled", true);
+					}
+				})
+    	});
 	};
 
 	ui.update_url = function update_url(param, value) {
@@ -165,7 +172,10 @@
     		},{
     		name : 'cardnames',
     		displayKey: 'value',
-    		source: findMatches
+    		source: findMatches,
+			templates: {
+				suggestion: _.template('<div><strong>{{value}}</strong></div>')
+			}
     	});
 	};
 

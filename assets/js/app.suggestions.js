@@ -1,5 +1,5 @@
 (function app_suggestions(suggestions, $) {
-
+	
 suggestions.codesFromindex = [];
 suggestions.matrix = [];
 suggestions.indexFromCodes = {};
@@ -37,9 +37,9 @@ suggestions.query = function query(side) {
  * @memberOf suggestions
  */
 suggestions.compute = function compute() {
-	if(suggestions.number)
+	if(suggestions.number) 
 	{
-
+	
 		// init current suggestions
 		suggestions.codesFromindex.forEach(function (code, index) {
 			suggestions.current[index] = {
@@ -64,7 +64,7 @@ suggestions.compute = function compute() {
 		indexes.forEach(function (i) {
 			if(suggestions.current[i]) suggestions.current[i].proba = 0;
 		});
-		// remove suggestions of identity
+		// remove suggestions of identity 
 		app.data.cards.find({type_code:'character'}).map(function (card) {
 			return suggestions.indexFromCodes[card.code];
 		}).forEach(function (i) {
@@ -78,7 +78,7 @@ suggestions.compute = function compute() {
 		suggestions.current.sort(function (a, b) {
 			return (b.proba - a.proba);
 		});
-
+		
 	}
 	suggestions.show();
 };
@@ -89,7 +89,7 @@ suggestions.compute = function compute() {
 suggestions.show = function show() {
 	var table = $('#table-suggestions');
 	var tbody = table.children('tbody');
-
+	
 	tbody.empty();
 	if(!suggestions.number && table.is(':visible')) {
 		table.hide();
@@ -102,7 +102,7 @@ suggestions.show = function show() {
 	for(var i=0; i<suggestions.current.length; i++) {
 		var card = app.data.cards.findById(suggestions.current[i].code);
 		if ($('input[name="'+card.pack_code+'"]').is(":checked")){
-			if(app.deck.can_include_card(card, { customizations: true }) && !card.indeck && card.xp === 0) {
+			if(app.deck.can_include_card(card) && !card.indeck) {
 				var div = suggestions.div(card);
 				div.on('click', 'button.close', suggestions.exclude.bind(this, card.code));
 				tbody.append(div);
@@ -127,7 +127,7 @@ suggestions.div = function div(record) {
 	for (var i = 0; i <= record.maxqty; i++) {
 		radios += '<label class="btn btn-xs btn-default'
 				+ (i == record.indeck ? ' active' : '')
-				+ '"><input type="radio" class="qty" name="qty-' + record.code
+				+ '"><input type="radio" name="qty-' + record.code
 				+ '" value="' + i + '">' + i + '</label>';
 	}
 	var div = $('<tr class="card-container" data-code="'
@@ -142,7 +142,7 @@ suggestions.div = function div(record) {
 				+ '">' + influ + '</td><td class="type" title="' + record.type
 				+ '">'
 				+ '</td></tr>');
-
+	
 	return div;
 };
 
@@ -170,7 +170,7 @@ suggestions.pick = function pick(event) {
 $(function() {
 	//suggestions.query("base");
 
-	//console.log("suggestions fired");
+	//console.log("suggestions fired");	
 
 	$('#table-suggestions').on({
 		change : suggestions.pick

@@ -5,19 +5,9 @@
 	<script src="{{ asset('js/ui.deckedit.js') }}"></script>
 	<script src="{{ asset('js/app.suggestions.js') }}"></script>
 	<script type="text/javascript">
-	var slot_names = {
-		'Accessory': '{% trans %}Accessory{% endtrans %}',
-		'Body': '{% trans %}Body{% endtrans %}',
-		'Arcane': '{% trans %}Arcane{% endtrans %}',
-		'Arcane x2': '{% trans %}Arcane x2{% endtrans %}',
-		'Hand': '{% trans %}Hand{% endtrans %}',
-		'Hand x2': '{% trans %}Hand x2{% endtrans %}',
-		'Ally': '{% trans %}Ally{% endtrans %}',
-		'Tarot': '{% trans %}Tarot{% endtrans %}',
-	};
-	app.deck && app.deck.init({{ deck|json_encode|raw }}, {{ deck.previousDeck ? deck.previousDeck.meta|raw : ''}});
+	app.deck && app.deck.init({{ deck|json_encode|raw }});
 	$( document ).ready(function() {
-		app.deck_history && app.deck_history.init({{ deck.history|json_encode|raw }}, {{ deck.previousDeck ? deck.previousDeck.meta|raw : ''}});
+		app.deck_history && app.deck_history.init({{ deck.history|json_encode|raw }});
 	});
 	</script>
 {% endblock %}
@@ -48,7 +38,6 @@
 	<input type="hidden" id="deck-cancel-edits" name="cancel_edits" value="0">
 	<input type="hidden" name="content">
 	<input type="hidden" name="ignored">
-	<input type="hidden" name="side">
 	<input type="hidden" name="meta">
 	<input type="hidden" name="problem">
 	<input type="hidden" name="description">
@@ -56,41 +45,16 @@
 	<input type="hidden" name="xp_spent">
 	<input type="hidden" name="faction_code" value="{{ deck.character.code }}">
 	<input type="hidden" name="tags">
-	<h4 class="deck-section">Deck Options</h4>
-	<div id="deck_options">
-		<div id="deck_size_selector" class="form-group" style="display: none;">
-			<label for="taboo">Deck Size</label>
-			<select class="form-control" data-filter="deck_size_selector"></select>
-		</div>
-		<div id="faction_selector" class="form-group" style="display: none;">
-			<label for="taboo">Class Select</label>
-			<select class="form-control" data-filter="faction_selector"></select>
-		</div>
-		<div id="faction_selector_2" class="form-group" style="display: none;">
-			<select class="form-control" data-filter="faction_selector_2"></select>
-		</div>
-		<div id="option_selector" class="form-group" style="display: none;">
-			<label for="taboo" id="option_selector_name">Option Select</label>
-			<select class="form-control" data-filter="option_selector"></select>
-		</div>
-		<div id="front_selector" class="form-group" style="display: none;">
-			<label for="taboo">Alternate Investigator Front (Changes ability, stats and art)</label>
-			<select class="form-control" data-filter="front_selector"></select>
-		</div>
-		<div id="back_selector" class="form-group" style="display: none;">
-			<label for="taboo">Alternate Investigator Back (Changes deck building requirements)</label>
-			<select class="form-control" data-filter="back_selector"></select>
-		</div>
-		<div id="taboo_code" class="form-group">
-			<label for="taboo">Taboo List</label>
-			<select class="form-control" name="taboo" data-filter="taboo_code"></select>
-		</div>
-	</div>
-
-	<hr />
 	<div class="form-group">
 		<label for="name">Name</label>
 		<input type="text" class="form-control decklist-name" name="name" value="{{ deck.name }}">
+	</div>
+	<div class="form-group">
+		<label for="name">Format</label>
+		<select class="form-control decklist-format" name="format" id="format">
+			<option value="legacy">Legacy (default)</option>
+			<option value="current">Current</option>
+		</select>
 	</div>
 	<div class="form-group">
 		<button type="submit" class="btn btn-success">Save</button>
@@ -105,22 +69,16 @@
 <!-- Right-side Column -->
 <div class="col-md-6">
 	<div role="tabpanel">
-	  <ul class="nav builder-tabs" role="tablist">
-	    <li role="presentation" class="active"><a href="#tab-pane-build" aria-controls="tab-pane-build" role="tab" data-toggle="tab">Build</a></li>
-	    <li role="presentation"><a href="#tab-pane-infos" aria-controls="tab-pane-infos" role="tab" data-toggle="tab">Notes</a></li>
-			<li role="presentation"><a href="#tab-pane-collection" aria-controls="tab-pane-collection" role="tab" data-toggle="tab">Collection</a></li>
-	    <li role="presentation"><a href="#tab-pane-draw" aria-controls="tab-pane-draw" role="tab" data-toggle="tab">Test</a></li>
-			<li role="presentation"><a href="#tab-pane-charts" aria-controls="tab-pane-charts" role="tab" data-toggle="tab">Charts</a></li>
-	    <li role="presentation"><a href="#tab-pane-history" aria-controls="tab-pane-history" role="tab" data-toggle="tab" id="tab-header-history">History</a></li>
+	  <ul class="nav nav-tabs" role="tablist">
+	    <li role="presentation" class="active"><a href="#tab-pane-build" aria-controls="tab-pane-build" role="tab" data-toggle="tab"><span class="fa fa-puzzle-piece"></span> Build</a></li>
+	    <li role="presentation"><a href="#tab-pane-infos" aria-controls="tab-pane-infos" role="tab" data-toggle="tab"><span class="fa fa-pencil-square-o"></span> Notes</a></li>
+	    <li role="presentation"><a href="#tab-pane-draw" aria-controls="tab-pane-draw" role="tab" data-toggle="tab"><span class="fa fa-repeat"></span> Test</a></li>
+			<li role="presentation"><a href="#tab-pane-charts" aria-controls="tab-pane-charts" role="tab" data-toggle="tab"><span class="fa fa-bar-chart"></span> Charts</a></li>
+	    <li role="presentation"><a href="#tab-pane-history" aria-controls="tab-pane-history" role="tab" data-toggle="tab" id="tab-header-history"><span class="fa fa-history"></span> History</a></li>
 	   </ul>
 	  <div class="tab-content">
 	  	<div role="tabpanel" class="tab-pane active" id="tab-pane-build">
 	  	{% include 'Builder/tab-pane-build.html.twig' %}
-	  	</div>
-			<div role="tabpanel" class="tab-pane contains-selectables" id="tab-pane-collection">
-				<p>You can update which packs to use here, or update your <a target="_blank" href="{{ path('collection_packs') }}">{% trans %}collection{% endtrans %}</a> of packs</p>
-				<p><button class="btn btn-sm select-all">Select all</button> <button class="btn btn-sm select-none">Select None</button></p>
-				<ul id="inline-collection" data-filter="pack_code" title="Shift+Click to select only one option ; Alt+Shift+Click to select all other options"></ul>
 	  	</div>
 			<div role="tabpanel" class="tab-pane" id="tab-pane-draw">
 			{% include 'Builder/tab-pane-draw.html.twig' %}

@@ -17,15 +17,18 @@ final class CardsDataReplaceSymbolsTest extends TestCase
 
     public function testTraitMarkup(): void
     {
-        // Regression: the port once rendered this as <b><i>{Unbroken}</i></b>.
-        $this->assertSame('flip it to its <b><i>Unbroken</i></b> side', $this->replace('flip it to its [[Unbroken]] side'));
+        // Same markup as the 3.4 site: traits are bold italic with the card-traits class.
+        $this->assertSame(
+            'Attach to a <b class="card-traits"><i>Hero</i></b> character.',
+            $this->replace('Attach to a [[Hero]] character.'),
+        );
     }
 
     public function testIcons(): void
     {
         $this->assertSame(
-            '<span class="icon-action" title="Action"></span> Investigate. <span class="icon-lightning" title="Fast Action"></span>',
-            $this->replace('[action] Investigate. [free]'),
+            'Spend 1 <span class="icon-energy" title="Energy"></span> resource. <span class="icon-per_hero" title="Per-Hero"></span> <span class="icon-boost" title="Boost"></span>',
+            $this->replace('Spend 1 [energy] resource. [per_hero] [boost]'),
         );
     }
 

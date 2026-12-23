@@ -173,11 +173,6 @@
 	});
     </script>
 
-	{% if app.environment == 'prod' %}
-		<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
-		{% include 'Default/google-analytics.html.twig' %}
-	{% endif %}
-
 	<script src="{{ asset('js/bootstrap.js') }}"></script>
 	<script src="{{ asset('js/fdb-all.min.js') }}"></script>
 	<script src="{{ asset('js/jquery.toc.min.js') }}"></script>

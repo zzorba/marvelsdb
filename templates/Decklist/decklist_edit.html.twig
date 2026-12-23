@@ -3,10 +3,8 @@
 
 {% block javascripts %}
 	<script src="{{ asset('js/ui.decklist_edit.js') }}"></script>
-	<script src="{{ asset('js/app.deck_upgrades.js') }}"></script>
 	<script type="text/javascript">
 	app.deck.init({{ decklist|json_encode|raw }});
-	app.deck_upgrades && app.deck_upgrades.init({{ decklist.upgrades|json_encode|raw }});
 	</script>
 {% endblock %}
 

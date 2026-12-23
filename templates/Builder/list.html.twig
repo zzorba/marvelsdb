@@ -79,11 +79,6 @@
 			<span class="tag" data-tag="{{ tag }}">{{ tag }}</span>
 			{% endfor %}
 			</div>
-			{% if deck.upgrades is not null %}
-			<div>
-			<span>{{ deck.upgrades }} scenarios. Experience:  {{ deck.xp }} available. {{ deck.xpSpent ? deck.xpSpent : 0}} spent</span>
-			</div>
-			{% endif %}
 			{% if previousdecks[deck.id] is not null and previousdecks[deck.id] %}			
 			<ul style="padding-left : 20px; font-size : 0.8em">
 			{% for previousdeck in previousdecks[deck.id] %}

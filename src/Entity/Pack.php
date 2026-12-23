@@ -15,16 +15,13 @@ class Pack implements \Gedmo\Translatable\Translatable
 	public function serialize() {
 		return [
 				'code' => $this->code,
-				'cycle_code' => $this->cycle ? $this->cycle->getCode() : null,
+				'pack_type' => $this->pack_type ? $this->pack_type->getCode() : null,
 				'date_release' => $this->dateRelease ? $this->dateRelease->format('Y-m-d') : null,
 				'name' => $this->name,
 				'position' => $this->position,
 				'size' => $this->size,
-                'chapter' => $this->chapter,
-                'cgdb_id' => $this->cgdbId,
-                'replaced' => $this->replaced,
-                'reprint_packs' => $this->reprintPacks,
-                'reprint_type' => $this->reprintType
+                'legacy' => $this->legacy,
+                'wave' => $this->wave
 		];
 	}
 
@@ -72,12 +69,6 @@ class Pack implements \Gedmo\Translatable\Translatable
     /**
      * @var integer
      */
-    #[ORM\Column(type: 'smallint', nullable: true)]
-    private $chapter;
-
-    /**
-     * @var integer
-     */
     #[ORM\Column(type: 'smallint')]
     private $size;
 
@@ -109,29 +100,16 @@ class Pack implements \Gedmo\Translatable\Translatable
     private $cards;
 
     /**
-     * @var \App\Entity\Cycle
+     * @var integer
      */
-    #[ORM\ManyToOne(targetEntity: Cycle::class, inversedBy: 'packs')]
-    #[ORM\JoinColumn(name: 'cycle_id', referencedColumnName: 'id')]
-    private $cycle;
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $wave;
 
     /**
      * @var boolean
      */
-    #[ORM\Column(type: 'boolean', nullable: true, options: ['default' => false])]
-    private $replaced;
-
-    /**
-     * @var json_array
-     */
-    #[ORM\Column(type: 'json_array', nullable: true, options: ['comment' => '(DC2Type:json_array)'])]
-    private $reprintPacks;
-
-    /**
-     * @var string
-     */
-    #[ORM\Column(type: 'string', length: 10, nullable: true)]
-    private $reprintType;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private $legacy;
 
     /**
      * Constructor
@@ -248,30 +226,6 @@ class Pack implements \Gedmo\Translatable\Translatable
     }
 
     /**
-     * Set chapter
-     *
-     * @param integer $chapter
-     *
-     * @return Pack
-     */
-    public function setChapter($chapter)
-    {
-        $this->chapter = $chapter;
-
-        return $this;
-    }
-
-    /**
-     * Get chapter
-     *
-     * @return integer
-     */
-    public function getChapter()
-    {
-        return $this->chapter;
-    }
-
-    /**
      * Set size
      *
      * @param integer $size
@@ -293,6 +247,28 @@ class Pack implements \Gedmo\Translatable\Translatable
     public function getSize()
     {
         return $this->size;
+    }
+
+    public function setWave($wave)
+    {
+        $this->wave = $wave;
+        return $this;
+    }
+
+    public function getWave()
+    {
+        return $this->wave;
+    }
+
+    public function setLegacy($legacy)
+    {
+        $this->legacy = $legacy;
+        return $this;
+    }
+
+    public function getLegacy()
+    {
+        return $this->legacy;
     }
 
     /**
@@ -401,102 +377,6 @@ class Pack implements \Gedmo\Translatable\Translatable
         return $this->cards;
     }
 
-    /**
-     * Set cycle
-     *
-     * @param \App\Entity\Cycle $cycle
-     *
-     * @return Pack
-     */
-    public function setCycle(?\App\Entity\Cycle $cycle = null)
-    {
-        $this->cycle = $cycle;
-
-        return $this;
-    }
-
-    /**
-     * Get cycle
-     *
-     * @return \App\Entity\Cycle
-     */
-    public function getCycle()
-    {
-        return $this->cycle;
-    }
-
-    /**
-     * Set replaced
-     *
-     * @param boolean $replaced
-     *
-     * @return Pack
-     */
-    public function setReplaced($replaced = false)
-    {
-        $this->replaced = $replaced;
-
-        return $this;
-    }
-
-    /**
-     * Get replacedBy
-     *
-     * @return boolean
-     */
-    public function getReplaced()
-    {
-        return $this->replaced;
-    }
-
-    /**
-     * Set replaced
-     *
-     * @param json_array $reprintPacks
-     *
-     * @return Pack
-     */
-    public function setReprintPacks($reprintPacks = false)
-    {
-        $this->reprintPacks = $reprintPacks;
-
-        return $this;
-    }
-
-    /**
-     * Get reprintPacks
-     *
-     * @return json_array
-     */
-    public function getReprintPacks()
-    {
-        return $this->reprintPacks;
-    }
-
-    /**
-     * Set reprintType
-     *
-     * @param string $reprintType
-     *
-     * @return Pack
-     */
-    public function setReprintType($reprintType = false)
-    {
-        $this->reprintType = $reprintType;
-
-        return $this;
-    }
-
-    /**
-     * Get reprintType
-     *
-     * @return string
-     */
-    public function getReprintType()
-    {
-        return $this->reprintType;
-    }
-
     /*
     * I18N vars
     */
@@ -506,5 +386,36 @@ class Pack implements \Gedmo\Translatable\Translatable
     public function setTranslatableLocale($locale)
     {
         $this->locale = $locale;
+    }
+    /**
+     * @var \App\Entity\Packtype
+     */
+    #[ORM\ManyToOne(targetEntity: Packtype::class, inversedBy: 'packs')]
+    #[ORM\JoinColumn(name: 'pack_type', referencedColumnName: 'id')]
+    private $pack_type;
+
+
+    /**
+     * Set packType
+     *
+     * @param \App\Entity\Packtype $packType
+     *
+     * @return Pack
+     */
+    public function setPackType(?\App\Entity\Packtype $packType = null)
+    {
+        $this->pack_type = $packType;
+
+        return $this;
+    }
+
+    /**
+     * Get packType
+     *
+     * @return \App\Entity\Packtype
+     */
+    public function getPackType()
+    {
+        return $this->pack_type;
     }
 }

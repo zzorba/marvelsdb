@@ -1,4 +1,4 @@
-<?php
+<?php 
 
 namespace App\Entity;
 
@@ -9,6 +9,7 @@ use Gedmo\Mapping\Annotation as Gedmo;
 #[ORM\Table(name: 'deck')]
 class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 {
+	
 	/**
 	 * @return array
 	 */
@@ -24,12 +25,12 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 		}
 		return true;
 	}
-
+	
 	public function __clone() {
 		if ($this->id) {
 			$this->id = null;
-		}
-		if ($this->uuid) {
+        }
+        if ($this->uuid) {
 			$this->uuid = null;
 		}
 	}
@@ -40,26 +41,26 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 	{
 		$slots = $this->getSlots();
 		$cards = $slots->getContent();
-
+			
 		$snapshots = [];
-
+			
 		/**
 		 * All changes, with the newest at position 0
 		*/
 		$changes = $this->getChanges();
-
+			
 		/**
 		 * Saved changes, with the newest at position 0
 		 * @var $savedChanges Deckchange[]
 		*/
 		$savedChanges =[];
-
+			
 		/**
 		 * Unsaved changes, with the oldest at position 0
 		 * @var $unsavedChanges Deckchange[]
 		*/
 		$unsavedChanges =[];
-
+			
 		foreach($changes as $change) {
 			if($change->getIsSaved()) {
 				array_push($savedChanges, $change);
@@ -69,7 +70,7 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 			}
 		}
 		$array['unsaved'] = count($unsavedChanges);
-
+			
 		// recreating the versions with the variation info, starting from $preversion
 		$preversion = $cards;
 		foreach ( $savedChanges as $change ) {
@@ -79,11 +80,10 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 					'is_saved' => $change->getIsSaved(),
 					'version' => $change->getVersion(),
 					'content' => $preversion,
-					'meta' => $change->getMeta() ? json_decode($change->getMeta(), TRUE) : null,
 					'date_creation' => $change->getDateCreation()->format('c'),
 			];
 			array_unshift ( $snapshots, $row );
-
+				
 			// applying variation to create 'next' (older) preversion
 			foreach ( $variation[0] as $code => $qty ) {
 				if (isset($preversion[$code])){
@@ -97,17 +97,17 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 			}
 			ksort ( $preversion );
 		}
+			
 		// add last know version with empty diff
 		$row = [
 				'variation' => null,
 				'is_saved' => true,
 				'version' => "0.0",
 				'content' => $preversion,
-				'meta' => $this->getMeta() ? json_decode($this->getMeta(), TRUE) : null,
 				'date_creation' => $this->getDateCreation()->format('c')
 		];
 		array_unshift ( $snapshots, $row );
-
+			
 		// recreating the snapshots with the variation info, starting from $postversion
 		$postversion = $cards;
 		foreach ( $unsavedChanges as $change ) {
@@ -116,10 +116,9 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 					'variation' => $variation,
 					'is_saved' => $change->getIsSaved(),
 					'version' => $change->getVersion(),
-					'meta' => $change->getMeta() ? json_decode($change->getMeta(), TRUE) : null,
 					'date_creation' => $change->getDateCreation()->format('c'),
 			];
-
+				
 			// applying variation to postversion
 			foreach ( $variation[0] as $code => $qty ) {
 				if (! isset ( $postversion[$code] )) $postversion[$code] = 0;
@@ -131,14 +130,15 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 				if ($postversion[$code] == 0) unset ( $postversion[$code] );
 			}
 			ksort ( $postversion );
-
+				
 			// add postversion with variation that lead to it
 			$row['content'] = $postversion;
 			array_push ( $snapshots, $row );
 		}
+		
 		return $snapshots;
 	}
-
+	
 	public function getUpgradePath()
 	{
 		$pointer = $this;
@@ -154,10 +154,10 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 		$array = parent::getArrayExport();
 		$array['problem'] = $this->getProblem();
 		$array['tags'] = $this->getTags();
-
+		
 		return $array;
 	}
-
+	
 	public function getIsUnsaved()
 	{
 		$changes = $this->getChanges();
@@ -167,10 +167,10 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 				return TRUE;
 			}
 		}
-
+		
 		return FALSE;
 	}
-
+	
 	/**
      * @var integer
      */
@@ -179,19 +179,11 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     #[ORM\Column(type: 'integer')]
     private $id;
 
-	/**
+    /**
      * @var string
-          */
-    #[ORM\Column(type: 'string', length: 36, nullable: true, unique: true)]
+    */
+    #[ORM\Column(type: 'string', length: 36, unique: true, nullable: true)]
     private $uuid;
-
-	/**
-     * @var boolean
-          */
-    #[ORM\Column(type: 'boolean', options: ['default' => false])]
-    private $shared = false;
-
-
 
     /**
      * @var string
@@ -242,37 +234,37 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
      */
     #[ORM\Column(type: 'string', length: 4000, nullable: true)]
     private $tags;
-
+    
     /**
      * @var integer
      */
     #[ORM\Column(name: 'major_version', type: 'integer')]
     private $majorVersion;
-
+    
     /**
      * @var integer
      */
     #[ORM\Column(name: 'minor_version', type: 'integer')]
     private $minorVersion;
-
+    
     /**
      * @var integer
      */
     #[ORM\Column(type: 'integer', nullable: true)]
     private $xp;
-
+    
      /**
      * @var integer
      */
     #[ORM\Column(type: 'integer', nullable: true)]
     private $xpSpent;
-
+    
     /**
      * @var integer
      */
     #[ORM\Column(type: 'integer', nullable: true)]
     private $xpAdjustment;
-
+    
     /**
      * @var \App\Entity\Deck
      */
@@ -285,24 +277,18 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     #[ORM\OneToOne(targetEntity: Deck::class)]
     #[ORM\JoinColumn(name: 'next_deck', referencedColumnName: 'id', onDelete: 'CASCADE')]
     private $nextDeck;
-
+    
     /**
      * @var integer
      */
     #[ORM\Column(type: 'integer', nullable: true)]
     private $upgrades;
-
+    
     /**
      * @var \Doctrine\Common\Collections\Collection
      */
     #[ORM\OneToMany(targetEntity: Deckslot::class, mappedBy: 'deck', cascade: ['persist', 'remove'])]
     private $slots;
-
-    /**
-     * @var \Doctrine\Common\Collections\Collection
-     */
-    #[ORM\OneToMany(targetEntity: SideDeckSlot::class, mappedBy: 'deck', cascade: ['persist', 'remove'])]
-    private $sideSlots;
 
     /**
      * @var \Doctrine\Common\Collections\Collection
@@ -324,27 +310,13 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'decks')]
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id')]
     private $user;
-
-    /**
-     * @var \App\Entity\Usercampaign
-     */
-    #[ORM\ManyToOne(targetEntity: Usercampaign::class, inversedBy: 'decks')]
-    #[ORM\JoinColumn(name: 'usercampaign_id', referencedColumnName: 'id')]
-    private $usercampaign;
-
+    
     /**
      * @var \App\Entity\Faction
      */
     #[ORM\ManyToOne(targetEntity: Card::class)]
     #[ORM\JoinColumn(name: 'character_id', referencedColumnName: 'id')]
     private $character;
-
-    /**
-     * @var \App\Entity\Taboo
-     */
-    #[ORM\ManyToOne(targetEntity: Taboo::class)]
-    #[ORM\JoinColumn(name: 'taboo_id', referencedColumnName: 'id')]
-    private $taboo;
 
     /**
      * @var \App\Entity\Pack
@@ -366,7 +338,6 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     public function __construct()
     {
         $this->slots = new \Doctrine\Common\Collections\ArrayCollection();
-        $this->sideSlots = new \Doctrine\Common\Collections\ArrayCollection();
         $this->children = new \Doctrine\Common\Collections\ArrayCollection();
         $this->changes = new \Doctrine\Common\Collections\ArrayCollection();
         $this->minorVersion = 0;
@@ -407,8 +378,6 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
         return $this->name;
     }
 
-
-
     /**
      * Set uuid
      *
@@ -431,32 +400,6 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     public function getUuid()
     {
         return $this->uuid;
-    }
-
-
-
-    /**
-     * Set shared
-     *
-     * @param boolean $shared
-     *
-     * @return Deck
-     */
-    public function setShared($shared)
-    {
-        $this->shared = $shared;
-
-        return $this;
-    }
-
-    /**
-     * Get shared
-     *
-     * @return boolean
-     */
-    public function getShared()
-    {
-        return $this->shared;
     }
 
     /**
@@ -662,41 +605,6 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
         return new \App\Model\SlotCollectionDecorator($this->slots);
     }
 
-
-    /**
-     * Add slot
-     *
-     * @param \App\Entity\SideDeckSlot $sideSlot
-     *
-     * @return Deck
-     */
-    public function addSideSlot(\App\Entity\SideDeckSlot $sideSlot)
-    {
-        $this->sideSlots[] = $sideSlot;
-
-        return $this;
-    }
-
-    /**
-     * Remove slot
-     *
-     * @param \App\Entity\SideDeckSlot $sideSlot
-     */
-    public function removeSideSlot(\App\Entity\SideDeckSlot $sideSlot)
-    {
-        $this->sideSlots->removeElement($sideSlot);
-    }
-
-    /**
-     * Get slots
-     *
-     * @return \App\Model\SlotCollectionInterface
-     */
-    public function getSideSlots()
-    {
-        return new \App\Model\SlotCollectionDecorator($this->sideSlots);
-    }
-
     /**
      * Add child
      *
@@ -790,56 +698,6 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     }
 
     /**
-     * Set user
-     *
-     * @param \App\Entity\Taboo $taboo
-     *
-     * @return Deck
-     */
-    public function setTaboo(?\App\Entity\Taboo $taboo = null)
-    {
-        $this->taboo = $taboo;
-
-        return $this;
-    }
-
-    /**
-     * Get Taboo
-     *
-     * @return \App\Entity\Taboo
-     */
-    public function getTaboo()
-    {
-        return $this->taboo;
-    }
-
-    /**
-     * Set usercampaign
-     *
-     * @param \App\Entity\Usercampaign $usercampaign
-     *
-     * @return Deck
-     */
-    public function setUsercampaign(?\App\Entity\Usercampaign $usercampaign = null)
-    {
-        $this->usercampaign = $usercampaign;
-
-        return $this;
-    }
-
-    /**
-     * Get usercampaign
-     *
-     * @return \App\Entity\Usercampaign
-     */
-    public function getUsercampaign()
-    {
-        return $this->usercampaign;
-    }
-
-
-
-    /**
      * Set character
      *
      * @param \App\Entity\Card $character
@@ -861,27 +719,6 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     public function getCharacter()
     {
         return $this->character;
-    }
-
-    public function getAlternateFront(){
-        $card  = $this->getCharacter();
-        $meta = json_decode($this->getMeta(), true);
-        if ($meta && isset($meta['alternate_front'])) {
-            return $card->getAlternates()->filter(function($alternate) use ($meta) {
-                return $alternate->getCode() == $meta['alternate_front'];
-            })->first();
-        }
-        return null;
-    }
-    public function getAlternateBack() {
-        $card  = $this->getCharacter();
-        $meta = json_decode($this->getMeta(), true);
-        if ($meta && isset($meta['alternate_back'])) {
-            return $card->getAlternates()->filter(function($alternate) use ($meta) {
-                return $alternate->getCode() == $meta['alternate_back'];
-            })->first();
-        }
-        return null;
     }
 
     /**
@@ -941,7 +778,7 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->parent;
     }
-
+    
     /**
      * Set previousDeck
      *
@@ -965,7 +802,7 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->previousDeck;
     }
-
+    
     /**
      * Set nextDeck
      *
@@ -1037,8 +874,8 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->xp;
     }
-
-
+    
+    
     /**
      * Set xp
      *
@@ -1052,8 +889,8 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 
         return $this;
     }
-
-
+    
+    
         /**
      * Get xpSpent
      *
@@ -1063,8 +900,8 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->xpSpent;
     }
-
-
+    
+    
     /**
      * Set xpSpent
      *
@@ -1078,9 +915,9 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 
         return $this;
     }
-
-
-
+    
+    
+    
     /**
      * Get xpSpent
      *
@@ -1090,8 +927,8 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->xpAdjustment;
     }
-
-
+    
+    
     /**
      * Set xpSpent
      *
@@ -1105,7 +942,7 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
 
         return $this;
     }
-
+    
     /**
      * Get upgrades
      *
@@ -1115,11 +952,11 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->upgrades;
     }
-
-
-
-
-
+    
+    
+    
+    
+    
     /**
      * Set upgrades
      *
@@ -1143,7 +980,7 @@ class Deck extends \App\Model\ExportableDeck implements \JsonSerializable
     {
         return $this->minorVersion;
     }
-
+    
     public function getVersion()
     {
     	return $this->majorVersion . "." . $this->minorVersion;

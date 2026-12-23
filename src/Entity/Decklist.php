@@ -7,10 +7,11 @@ use Gedmo\Mapping\Annotation as Gedmo;
 
 #[ORM\Entity()]
 #[ORM\Table(name: 'decklist')]
-#[ORM\Index(name: 'idx_perf_name_canonical', columns: ['name_canonical'])]
+#[ORM\Index(name: 'idx_decklist_popularity', columns: ['pop'])]
 #[ORM\Index(name: 'idx_perf_date', columns: ['date_creation'])]
-#[ORM\Index(name: 'idx_perf_votes', columns: ['nb_votes', 'date_creation'])]
-#[ORM\Index(name: 'idx_perf_favorites', columns: ['nb_favorites', 'date_creation'])]
+#[ORM\Index(name: 'idx_perf_favorites', columns: ['nb_favorites'])]
+#[ORM\Index(name: 'idx_perf_name_canonical', columns: ['name_canonical'])]
+#[ORM\Index(name: 'idx_perf_votes', columns: ['nb_votes'])]
 class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
 {
 	/**
@@ -41,7 +42,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
 			$cards = $slots->getContent();
 			$upgrade = [
 					'content' => $cards,
-					'meta' => $previousDeck->getMeta(),
 					'exile_string' => $previousDeck->getExiles(),
 					'xp' => $previousDeck->getNextDeck()->getXpSpent(),
 					'xp_left' => $previousDeck->getNextDeck()->getXp() - $previousDeck->getNextDeck()->getXpSpent() + $previousDeck->getNextDeck()->getXpAdjustment(),
@@ -58,6 +58,9 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
 	public function jsonSerialize(): mixed
 	{
 		$array = parent::getArrayExport();
+		$array['like_count'] = $this->getnbVotes();
+		$array['favorite_count'] = $this->getNbFavorites();
+		$array['comment_count'] = $this->getNbComments();
 
 		return $array;
 	}
@@ -69,6 +72,12 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
     private $id;
+
+    /**
+     * @var string
+    */
+    #[ORM\Column(type: 'string', length: 36, unique: true, nullable: true)]
+    private $uuid;
 
     /**
      * @var string
@@ -164,6 +173,12 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     private $nbComments;
 
     /**
+     * @var float
+     */
+    #[ORM\Column(type: 'float', nullable: true)]
+    private $pop;
+
+    /**
      * @var integer
      */
     #[ORM\Column(type: 'string', length: 8)]
@@ -187,12 +202,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
      */
     #[ORM\OneToMany(targetEntity: Decklistslot::class, mappedBy: 'decklist', cascade: ['persist', 'remove'])]
     private $slots;
-
-    /**
-     * @var \Doctrine\Common\Collections\Collection
-     */
-    #[ORM\OneToMany(targetEntity: SideDecklistSlot::class, mappedBy: 'decklist', cascade: ['persist', 'remove'])]
-    private $sideSlots;
 
     /**
      * @var string
@@ -233,13 +242,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     #[ORM\ManyToOne(targetEntity: Card::class)]
     #[ORM\JoinColumn(name: 'card_id', referencedColumnName: 'id')]
     private $character;
-
-    /**
-     * @var \App\Entity\Taboo
-     */
-    #[ORM\ManyToOne(targetEntity: Taboo::class)]
-    #[ORM\JoinColumn(name: 'taboo_id', referencedColumnName: 'id')]
-    private $taboo;
 
     /**
      * @var \App\Entity\Pack
@@ -293,7 +295,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     public function __construct()
     {
         $this->slots = new \Doctrine\Common\Collections\ArrayCollection();
-        $this->sideSlots = new \Doctrine\Common\Collections\ArrayCollection();
         $this->comments = new \Doctrine\Common\Collections\ArrayCollection();
         $this->successors = new \Doctrine\Common\Collections\ArrayCollection();
         $this->children = new \Doctrine\Common\Collections\ArrayCollection();
@@ -357,6 +358,30 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     public function getNameCanonical()
     {
         return $this->nameCanonical;
+    }
+
+    /**
+     * Set uuid
+     *
+     * @param string $uuid
+     *
+     * @return Decklist
+     */
+    public function setUuid($uuid)
+    {
+        $this->uuid = $uuid;
+
+        return $this;
+    }
+
+    /**
+     * Get uuid
+     *
+     * @return string
+     */
+    public function getUuid()
+    {
+        return $this->uuid;
     }
 
     /**
@@ -601,6 +626,30 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
 
 
     /**
+     * Set pop
+     *
+     * @param float $pop
+     *
+     * @return Decklist
+     */
+    public function setPop($pop)
+    {
+        $this->pop = $pop;
+        return $this;
+    }
+
+    /**
+     * Get pop
+     *
+     * @return float
+     */
+    public function getPop()
+    {
+        return $this->pop;
+    }
+
+
+    /**
      * Set tags
      *
      * @param string $tags
@@ -656,42 +705,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     public function getSlots()
     {
         return new \App\Model\SlotCollectionDecorator($this->slots);
-    }
-
-
-
-    /**
-     * Add slot
-     *
-     * @param \App\Entity\SideDecklistSlot $sideSlot
-     *
-     * @return Deck
-     */
-    public function addSideSlot(\App\Entity\SideDecklistSlot $slot)
-    {
-        $this->sideSlots[] = $slot;
-
-        return $this;
-    }
-
-    /**
-     * Remove slot
-     *
-     * @param \App\Entity\SideDecklistSlot $slot
-     */
-    public function removeSideSlot(\App\Entity\SideDecklistSlot $slot)
-    {
-        $this->sideSlots->removeElement($slot);
-    }
-
-    /**
-     * Get slots
-     *
-     * @return \App\Model\SlotCollectionInterface
-     */
-    public function getSideSlots()
-    {
-        return new \App\Model\SlotCollectionDecorator($this->sideSlots);
     }
 
     /**
@@ -947,32 +960,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
         return $this->user;
     }
 
-
-    /**
-     * Set user
-     *
-     * @param \App\Entity\Taboo $taboo
-     *
-     * @return Deck
-     */
-    public function setTaboo(?\App\Entity\Taboo $taboo = null)
-    {
-        $this->taboo = $taboo;
-
-        return $this;
-    }
-
-    /**
-     * Get Taboo
-     *
-     * @return \App\Entity\Taboo
-     */
-    public function getTaboo()
-    {
-        return $this->taboo;
-    }
-
-
     /**
      * Set character
      *
@@ -995,27 +982,6 @@ class Decklist extends \App\Model\ExportableDeck implements \JsonSerializable
     public function getCharacter()
     {
         return $this->character;
-    }
-
-    public function getAlternateFront(){
-        $card  = $this->getCharacter();
-        $meta = json_decode($this->getMeta(), true);
-        if ($meta && isset($meta['alternate_front'])) {
-            return $card->getAlternates()->filter(function($alternate) use ($meta) {
-                return $alternate->getCode() == $meta['alternate_front'];
-            })->first();
-        }
-        return null;
-    }
-    public function getAlternateBack() {
-        $card  = $this->getCharacter();
-        $meta = json_decode($this->getMeta(), true);
-        if ($meta && isset($meta['alternate_back'])) {
-            return $card->getAlternates()->filter(function($alternate) use ($meta) {
-                return $alternate->getCode() == $meta['alternate_back'];
-            })->first();
-        }
-        return null;
     }
 
     /**

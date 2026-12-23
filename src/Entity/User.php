@@ -154,7 +154,7 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     // ------------------------------------------------------------------
 	public function getMaxNbDecks()
 	{
-		return 3*(300+floor($this->reputation/ 10));
+		return 2*(200+floor($this->reputation/ 10));
 	}
 
     /**
@@ -237,12 +237,6 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface
      */
     #[ORM\Column(name: 'is_share_decks', type: 'boolean', options: ['default' => false])]
     private $isShareDecks = false;
-
-    /**
-     * @var boolean
-     */
-    #[ORM\Column(name: 'is_taboo', type: 'boolean', options: ['default' => false])]
-    private $isTaboo = false;
 
     /**
      * @var string
@@ -633,30 +627,6 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     public function getIsShareDecks()
     {
         return $this->isShareDecks;
-    }
-
-    /**
-     * Set isTaboo
-     *
-     * @param boolean $isTaboo
-     *
-     * @return User
-     */
-    public function setIsTaboo($isTaboo)
-    {
-        $this->isTaboo = $isTaboo;
-
-        return $this;
-    }
-
-    /**
-     * Get isTaboo
-     *
-     * @return boolean
-     */
-    public function getIsTaboo()
-    {
-        return $this->isTaboo;
     }
 
     /**

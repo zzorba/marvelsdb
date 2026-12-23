@@ -1,32 +1,38 @@
-<?php 
+<?php
 
 namespace App\Entity;
 
+use App\Repository\CardsetRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 
-#[ORM\Entity()]
-#[ORM\Table(name: 'Encounter')]
-#[ORM\UniqueConstraint(name: 'encounter_code_idx', columns: ['code'])]
+/**
+ * Cardset
+ */
+#[ORM\Entity(repositoryClass: CardsetRepository::class)]
+#[ORM\Table(name: 'Cardset')]
 #[Gedmo\TranslationEntity(class: Translation::class)]
-class Encounter implements \Gedmo\Translatable\Translatable
+#[ORM\UniqueConstraint(name: 'encounter_code_idx', columns: ['code'])]
+class Cardset implements \Gedmo\Translatable\Translatable
 {
-	public function serialize() {
-		return [
-				'code' => $this->code,
-				'name' => $this->name
-		];
-	}
-	
-	public function unserialize($serialized) {
-		throw new \Exception("unserialize() method unsupported");
-	}
-	
-	public function toString() {
-		return $this->name;
-	}
-	
-	/**
+    public function serialize() {
+        return [
+            'code' => $this->code,
+            'name' => $this->name,
+            'cardset_type' => $this->cardset_type ? $this->cardset_type->getCode() : null,
+            'parentCode' => $this->parentCode
+        ];
+    }
+    
+    public function unserialize($serialized) {
+        throw new \Exception("unserialize() method unsupported");
+    }
+
+    public function toString() {
+        return $this->name;
+    }
+    
+    /**
      * @var integer
      */
     #[ORM\Id]
@@ -48,18 +54,17 @@ class Encounter implements \Gedmo\Translatable\Translatable
     private $name;
 
     /**
+     * @var string
+     */
+    #[ORM\Column(name: 'parent_code', type: 'string', length: 255, nullable: true)]
+    private $parentCode;
+
+    /**
      * @var \Doctrine\Common\Collections\Collection
      */
-    #[ORM\OneToMany(targetEntity: Card::class, mappedBy: 'encounter')]
+    #[ORM\OneToMany(targetEntity: Card::class, mappedBy: 'card_set')]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private $cards;
-    
-     /**
-     * @var \Doctrine\Common\Collections\Collection
-     */
-    #[ORM\ManyToMany(targetEntity: Scenario::class, mappedBy: 'encounters')]
-    #[ORM\OrderBy(['id' => 'ASC'])]
-    private $scenarios;
 
     /**
      * Constructor
@@ -84,7 +89,7 @@ class Encounter implements \Gedmo\Translatable\Translatable
      *
      * @param string $code
      *
-     * @return Type
+     * @return Cardset
      */
     public function setCode($code)
     {
@@ -108,7 +113,7 @@ class Encounter implements \Gedmo\Translatable\Translatable
      *
      * @param string $name
      *
-     * @return Type
+     * @return Cardset
      */
     public function setName($name)
     {
@@ -128,11 +133,35 @@ class Encounter implements \Gedmo\Translatable\Translatable
     }
 
     /**
+     * Set parentCode
+     *
+     * @param string $parentCode
+     *
+     * @return Cardset
+     */
+    public function setParentCode($parentCode)
+    {
+        $this->parentCode = $parentCode;
+
+        return $this;
+    }
+
+    /**
+     * Get parentCode
+     *
+     * @return string
+     */
+    public function getParentCode()
+    {
+        return $this->parentCode;
+    }
+
+    /**
      * Add card
      *
      * @param \App\Entity\Card $card
      *
-     * @return Type
+     * @return Cardset
      */
     public function addCard(\App\Entity\Card $card)
     {
@@ -162,39 +191,35 @@ class Encounter implements \Gedmo\Translatable\Translatable
     }
 
     /**
-     * Add scenario.
-     *
-     * @param \App\Entity\Scenario $scenario
-     *
-     * @return Encounter
+     * @var \App\Entity\Cardset
      */
-    public function addScenario(\App\Entity\Scenario $scenario)
+    #[ORM\ManyToOne(targetEntity: Cardsettype::class, inversedBy: 'cardsets')]
+    #[ORM\JoinColumn(name: 'cardset_type', referencedColumnName: 'id')]
+    private $cardset_type;
+
+
+    /**
+     * Set Cardsettype
+     *
+     * @param \App\Entity\Cardsettype $cardset_type
+     *
+     * @return Pack
+     */
+    public function setCardSetType(?\App\Entity\Cardsettype $cardset_type = null)
     {
-        $this->scenarios[] = $scenario;
+        $this->cardset_type = $cardset_type;
 
         return $this;
     }
 
     /**
-     * Remove scenario.
+     * Get Cardsettype
      *
-     * @param \App\Entity\Scenario $scenario
-     *
-     * @return boolean TRUE if this collection contained the specified element, FALSE otherwise.
+     * @return \App\Entity\Cardsettype
      */
-    public function removeScenario(\App\Entity\Scenario $scenario)
+    public function getCardSetType()
     {
-        return $this->scenarios->removeElement($scenario);
-    }
-
-    /**
-     * Get scenarios.
-     *
-     * @return \Doctrine\Common\Collections\Collection
-     */
-    public function getScenarios()
-    {
-        return $this->scenarios;
+        return $this->cardset_type;
     }
 
     /*
@@ -205,6 +230,6 @@ class Encounter implements \Gedmo\Translatable\Translatable
 
     public function setTranslatableLocale($locale)
     {
-       $this->locale = $locale;
+        $this->locale = $locale;
     }
 }

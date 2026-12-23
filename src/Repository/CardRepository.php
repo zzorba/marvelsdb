@@ -10,31 +10,31 @@ class CardRepository extends TranslatableRepository
 	}
 
 
-	public function findAll(): array
+	public function findAll($locale = null): array
 	{
 		$qb = $this->createQueryBuilder('c')
-			->select('c', 'p', 'y', 't', 'b', 'f', 'e')
+			->select('c', 'p', 't', 'b', 'f', 'e')
 			->leftJoin('c.pack', 'p')
-			->leftJoin('p.cycle', 'y')
 			->leftJoin('c.type', 't')
 			->leftJoin('c.subtype', 'b')
 			->leftJoin('c.faction', 'f')
-			->leftJoin('c.encounter', 'e');
-		return $this->getResult($qb);
+			->leftJoin('c.card_set', 'e');
+
+		return $this->getResult($qb, $locale);
 	}
 
-	public function findAllWithoutEncounter()
+	public function findAllWithoutEncounter($locale = null)
 	{
 		$qb = $this->createQueryBuilder('c')
-			->select('c', 'p', 'y', 't', 'b', 'f', 'e')
+			->select('c', 'p', 't', 'b', 'f', 'e')
 			->leftJoin('c.pack', 'p')
-			->leftJoin('p.cycle', 'y')
 			->leftJoin('c.type', 't')
 			->leftJoin('c.subtype', 'b')
 			->leftJoin('c.faction', 'f')
-			->leftJoin('c.encounter', 'e')
-			->andWhere('c.encounter IS NULL');
-		return $this->getResult($qb);
+			->leftJoin('c.card_set', 'e')
+			->andWhere('f.code != \'encounter\'');
+
+		return $this->getResult($qb, $locale);
 	}
 
 	public function findByType($type)
@@ -73,13 +73,12 @@ class CardRepository extends TranslatableRepository
 	public function findAllByCode($code)
 	{
 		$qb = $this->createQueryBuilder('c')
-			->select('c', 'p', 'y', 't', 'b', 'f', 'e')
+			->select('c', 'p', 't', 'b', 'f', 'e')
 			->leftJoin('c.pack', 'p')
-			->leftJoin('p.cycle', 'y')
 			->leftJoin('c.type', 't')
 			->leftJoin('c.subtype', 'b')
 			->leftJoin('c.faction', 'f')
-			->leftJoin('c.encounter', 'e')
+			->leftJoin('c.card_set', 'e')
 			->andWhere('c.code in (?1)')
 			->orderBY('c.code', 'ASC');
 
@@ -91,13 +90,12 @@ class CardRepository extends TranslatableRepository
 	public function findAllByCodes($codes)
 	{
 		$qb = $this->createQueryBuilder('c')
-			->select('c', 'p', 'y', 't', 'b', 'f', 'e')
+			->select('c', 'p', 't', 'b', 'f', 'e')
 			->leftJoin('c.pack', 'p')
-			->leftJoin('p.cycle', 'y')
 			->leftJoin('c.type', 't')
 			->leftJoin('c.subtype', 'b')
 			->leftJoin('c.faction', 'f')
-			->leftJoin('c.encounter', 'e')
+			->leftJoin('c.card_set', 'e')
 			->andWhere('c.code in (?1)')
 			->orderBY('c.code', 'ASC');
 
@@ -117,25 +115,25 @@ class CardRepository extends TranslatableRepository
 		// select the card next in the sequence based on position or set position (since sometimes cards have the same position)
 		if ($position > 0) {
 			$exp1 = $qb->expr()->andX('c.position > ?2');
-			$exp2 = $qb->expr()->andX('c.encounterPosition > ?3', 'c.position >= ?2');
+			$exp2 = $qb->expr()->andX('c.setPosition > ?3', 'c.position >= ?2');
 			$exp3 = $qb->expr()->orX($exp1, $exp2);
 
 			$qb->andWhere($exp3)
 			->orderBy('c.position', 'ASC')
-			->addOrderBy('c.encounterPosition', 'ASC');
+			->addOrderBy('c.setPosition', 'ASC');
 		} else {
 			$exp1 = $qb->expr()->andX('c.position < ?2');
-			$exp2 = $qb->expr()->andX('c.encounterPosition < ?3', 'c.position <= ?2');
+			$exp2 = $qb->expr()->andX('c.setPosition < ?3', 'c.position <= ?2');
 			$exp3 = $qb->expr()->orX($exp1, $exp2);
 
 			$qb->andWhere($exp3)
 			->orderBy('c.position', 'DESC')
-			->addOrderBy('c.encounterPosition', 'DESC');
+			->addOrderBy('c.setPosition', 'DESC');
 		}
 
 		$qb->setParameter(1, $card->getPack()->getCode());
 		$qb->setParameter(2, $card->getPosition());
-		$qb->setParameter(3, $card->getEncounterPosition());
+		$qb->setParameter(3, $card->getSetPosition());
 		$qb->setMaxResults(1);
 
 		return $this->getOneOrNullResult($qb);
@@ -159,28 +157,19 @@ class CardRepository extends TranslatableRepository
 		return $this->getResult($qb);
 	}
 
-	public function findSlots()
+	public function findHeroes()
 	{
 		$qb = $this->createQueryBuilder('c')
-			->select('DISTINCT c.slot')
-			->andWhere("c.slot != ''");
-		return $this->getResult($qb);
-	}
-
-	public function findInvestigators()
-	{
-		$qb = $this->createQueryBuilder('c')
-			->select('c', 'p', 'y', 't', 'b', 'f', 'e')
+			->select('c', 'p', 't', 'b', 'f', 'e')
 			->leftJoin('c.pack', 'p')
-			->leftJoin('p.cycle', 'y')
 			->leftJoin('c.type', 't')
 			->leftJoin('c.subtype', 'b')
 			->leftJoin('c.faction', 'f')
-			->leftJoin('c.encounter', 'e')
+			->leftJoin('c.card_set', 'e')
 			->andWhere('t.code = ?1')
 			->orderBY('c.name', 'ASC');
 
-		$qb->setParameter(1, "investigator");
+		$qb->setParameter(1, "hero");
 
 		return $this->getResult($qb);
 	}

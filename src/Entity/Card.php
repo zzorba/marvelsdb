@@ -12,6 +12,7 @@ use Gedmo\Mapping\Annotation as Gedmo;
 #[Gedmo\TranslationEntity(class: Translation::class)]
 class Card implements \Gedmo\Translatable\Translatable
 {
+
 	private function snakeToCamel($snake) {
 		$parts = explode('_', $snake);
 		return implode('', array_map('ucfirst', $parts));
@@ -22,150 +23,178 @@ class Card implements \Gedmo\Translatable\Translatable
 		if(empty($this->code)) return $serialized;
 
 		$mandatoryFields = [
-				'code',
-				'position',
-				'quantity',
-				'name'
+			'code',
+			'position',
+			'quantity',
+			'name'
 		];
 
 		$optionalFields = [
-				'illustrator',
-				'flavor',
-				'traits',
-				'text',
-				'cost',
-				'octgn_id',
-				'subname',
-				'bonded_to',
-				'bonded_count',
-				'xp',
-				'deck_limit',
-				'back_text',
-				'back_name',
-				'back_flavor',
-				'permanent',
-				'hidden',
-				'double_sided',
-				'is_unique',
-				'exile',
-				'exceptional',
-				'myriad',
-				'errata_date',
-				'customization_text',
-				'customization_change',
-				'tags'
+			'illustrator',
+			'errata',
+			'flavor',
+			'traits',
+			'text',
+			'cost',
+			'cost_per_hero',
+			'cost_star',
+			'octgn_id',
+			'subname',
+			'deck_limit',
+			'back_text',
+			'back_name',
+			'back_flavor',
+			'permanent',
+			'hidden',
+			'double_sided',
+			'card_set',
+			'set_position',
+			'is_unique',
+			'meta'
 		];
 
 		$externalFields = [
-				'faction',
-				'faction2',
-				'faction3',
-				'pack',
-				'type',
-				'subtype',
-				'encounter',
-				'linked_to',
-				'alternate_of',
-				'duplicate_of'
-		];
-
-		$transFields = [
-				'real_name',
-				'real_slot',
-				'real_text',
-				'real_traits'
+			'faction',
+			'faction2',
+			'pack',
+			'card_set',
+			'type',
+			'linked_to',
+			'duplicate_of'
 		];
 
 		switch($this->type->getCode()) {
-			case 'asset':
-				$mandatoryFields[] = 'cost';
-				$optionalFields[] = 'skill_willpower';
-				$optionalFields[] = 'skill_intellect';
-				$optionalFields[] = 'skill_combat';
-				$optionalFields[] = 'skill_agility';
-				$optionalFields[] = 'skill_wild';
-				$optionalFields[] = 'health';
-				$optionalFields[] = 'sanity';
-				$optionalFields[] = 'restrictions';
-				$optionalFields[] = 'slot';
-				$optionalFields[] = 'encounter_position';
-				break;
 			case 'event':
+			case 'upgrade':
+			case 'support':
 				$mandatoryFields[] = 'cost';
-				$optionalFields[] = 'skill_willpower';
-				$optionalFields[] = 'skill_intellect';
-				$optionalFields[] = 'skill_combat';
-				$optionalFields[] = 'skill_agility';
-				$optionalFields[] = 'skill_wild';
-				$optionalFields[] = 'restrictions';
+				$optionalFields[] = 'resource_energy';
+				$optionalFields[] = 'resource_physical';
+				$optionalFields[] = 'resource_mental';
+				$optionalFields[] = 'resource_wild';
 				break;
-			case 'skill':
-				$optionalFields[] = 'skill_willpower';
-				$optionalFields[] = 'skill_intellect';
-				$optionalFields[] = 'skill_combat';
-				$optionalFields[] = 'skill_agility';
-				$optionalFields[] = 'skill_wild';
-				$optionalFields[] = 'restrictions';
+			case 'resource':
+				$optionalFields[] = 'resource_energy';
+				$optionalFields[] = 'resource_physical';
+				$optionalFields[] = 'resource_mental';
+				$optionalFields[] = 'resource_wild';
 				break;
-			case 'investigator':
-				$mandatoryFields[] = 'skill_willpower';
-				$mandatoryFields[] = 'skill_intellect';
-				$mandatoryFields[] = 'skill_combat';
-				$mandatoryFields[] = 'skill_agility';
-				$mandatoryFields[] = 'health';
-				$mandatoryFields[] = 'sanity';
+			case 'player_side_scheme':
+				$mandatoryFields[] = 'cost';
+				$mandatoryFields[] = 'base_threat';
+				$optionalFields[] = 'base_threat_fixed';
+				$optionalFields[] = 'base_threat_per_group';
+				$optionalFields[] = 'base_threat_star';
+				$optionalFields[] = 'resource_energy';
+				$optionalFields[] = 'resource_physical';
+				$optionalFields[] = 'resource_mental';
+				$optionalFields[] = 'resource_wild';
+				$optionalFields[] = 'scheme_acceleration';
+				$optionalFields[] = 'scheme_amplify';
+				$optionalFields[] = 'scheme_crisis';
+				$optionalFields[] = 'scheme_hazard';
+			case 'ally':
+				$mandatoryFields[] = 'cost';
+				$optionalFields[] = 'attack';
+				$optionalFields[] = 'attack_cost';
+				$optionalFields[] = 'attack_star';
+				$optionalFields[] = 'health';
+				$optionalFields[] = 'health_star';
+				$optionalFields[] = 'resource_energy';
+				$optionalFields[] = 'resource_physical';
+				$optionalFields[] = 'resource_mental';
+				$optionalFields[] = 'resource_wild';
+				$optionalFields[] = 'thwart';
+				$optionalFields[] = 'thwart_cost';
+				$optionalFields[] = 'thwart_star';
+				break;
+			case 'hero':
+				$mandatoryFields[] = 'attack';
 				$mandatoryFields[] = 'deck_requirements';
-				$mandatoryFields[] = 'deck_options';
+				$mandatoryFields[] = 'defense';
+				$mandatoryFields[] = 'hand_size';
+				$mandatoryFields[] = 'health';
+				$mandatoryFields[] = 'thwart';
+				$optionalFields[] = 'attack_star';
+				$optionalFields[] = 'defense_star';
+				$optionalFields[] = 'health_star';
+				$optionalFields[] = 'thwart_star';
+				break;
+			case 'alter_ego':
+				$mandatoryFields[] = 'hand_size';
+				$mandatoryFields[] = 'deck_requirements';
+				$mandatoryFields[] = 'health';
+				$mandatoryFields[] = 'recover';
+				$optionalFields[] = 'health_star';
+				$optionalFields[] = 'recover_star';
 				break;
 			case "treachery":
-				$externalFields[] = "subtype";
-				$optionalFields[] = 'restrictions';
-				$optionalFields[] = 'encounter_position';
+				$externalFields[] = 'subtype';
+				$optionalFields[] = 'boost';
+				$optionalFields[] = 'boost_star';
 				break;
-			case "enemy":
-				$optionalFields[] = 'enemy_damage';
-				$optionalFields[] = 'enemy_horror';
-				$optionalFields[] = 'enemy_fight';
-				$optionalFields[] = 'enemy_evade';
-				$optionalFields[] = 'victory';
-				$optionalFields[] = 'vengeance';
+			case "attachment":
+				$externalFields[] = 'subtype';
+				$optionalFields[] = 'attack';
+				$optionalFields[] = 'attack_star';
+				$optionalFields[] = 'boost';
+				$optionalFields[] = 'boost_star';
+				$optionalFields[] = 'scheme';
+				$optionalFields[] = 'scheme_star';
+				break;
+			case "leader":
+			case "villain":
+				$optionalFields[] = 'attack';
+				$optionalFields[] = 'attack_star';
 				$optionalFields[] = 'health';
-				$optionalFields[] = 'health_per_investigator';
-				$optionalFields[] = 'encounter_position';
-				break;
-			case "enemy_location":
-				$optionalFields[] = 'clues_fixed';
-				$optionalFields[] = 'clues';
-				$optionalFields[] = 'encounter_position';
-				$optionalFields[] = 'enemy_damage';
-				$optionalFields[] = 'enemy_evade';
-				$optionalFields[] = 'enemy_fight';
-				$optionalFields[] = 'enemy_horror';
-				$optionalFields[] = 'health_per_investigator';
+				$optionalFields[] = 'health_per_group';
+				$optionalFields[] = 'health_per_hero';
+				$optionalFields[] = 'health_star';
+				$optionalFields[] = 'scheme';
+				$optionalFields[] = 'scheme_star';
+				$optionalFields[] = 'stage';
+			case "minion":
+				$externalFields[] = 'subtype';
+				$optionalFields[] = 'attack';
+				$optionalFields[] = 'attack_star';
+				$optionalFields[] = 'boost';
+				$optionalFields[] = 'boost_star';
 				$optionalFields[] = 'health';
-				$optionalFields[] = 'shroud';
-				$optionalFields[] = 'victory';
+				$optionalFields[] = 'health_per_group';
+				$optionalFields[] = 'health_per_hero';
+				$optionalFields[] = 'health_star';
+				$optionalFields[] = 'scheme';
+				$optionalFields[] = 'scheme_star';
+			case "sideScheme":
+				$externalFields[] = 'subtype';
+				$optionalFields[] = 'base_threat';
+				$optionalFields[] = 'base_threat_fixed';
+				$optionalFields[] = 'base_threat_per_group';
+				$optionalFields[] = 'base_threat_star';
+				$optionalFields[] = 'boost';
+				$optionalFields[] = 'boost_star';
+				$optionalFields[] = 'escalation_threat';
+				$optionalFields[] = 'escalation_threat_fixed';
+				$optionalFields[] = 'escalation_threat_star';
+				$optionalFields[] = 'scheme_acceleration';
+				$optionalFields[] = 'scheme_amplify';
+				$optionalFields[] = 'scheme_crisis';
+				$optionalFields[] = 'scheme_hazard';
 				break;
-			case "location":
-				$optionalFields[] = 'victory';
-				$optionalFields[] = 'vengeance';
-				$optionalFields[] = 'shroud';
-				$optionalFields[] = 'clues';
-				$optionalFields[] = 'clues_fixed';
-				$optionalFields[] = 'encounter_position';
-				break;
-			case "agenda":
-				$optionalFields[] = 'doom';
-				$optionalFields[] = 'encounter_position';
+			case "mainScheme":
+				$externalFields[] = 'subtype';
+				$optionalFields[] = 'base_threat';
+				$optionalFields[] = 'base_threat_fixed';
+				$optionalFields[] = 'base_threat_per_group';
+				$optionalFields[] = 'base_threat_star';
+				$optionalFields[] = 'escalation_threat';
+				$optionalFields[] = 'escalation_threat_fixed';
+				$optionalFields[] = 'escalation_threat_star';
 				$optionalFields[] = 'stage';
-				break;
-			case "act":
-				$optionalFields[] = 'clues';
-				$optionalFields[] = 'encounter_position';
-				$optionalFields[] = 'stage';
-				break;
-			case "adventure":
-				$optionalFields[] = 'encounter_position';
+				$optionalFields[] = 'threat';
+				$optionalFields[] = 'threat_fixed';
+				$optionalFields[] = 'threat_per_group';
+				$optionalFields[] = 'threat_star';
 				break;
 		}
 
@@ -189,12 +218,6 @@ class Card implements \Gedmo\Translatable\Translatable
 			}
 		}
 
-		foreach($transFields as $transField) {
-			$getter = 'get' . $this->snakeToCamel($transField);
-			$serialized[$transField] = $this->$getter();
-			if(!isset($serialized[$transField]) || $serialized[$transField] === '') unset($serialized[$transField]);
-		}
-
 		ksort($serialized);
 		return $serialized;
 	}
@@ -203,7 +226,7 @@ class Card implements \Gedmo\Translatable\Translatable
 		throw new \Exception("unserialize() method unsupported");
 	}
 
-  public function toString() {
+	public function toString() {
 		return $this->name;
 	}
 
@@ -220,14 +243,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	 */
 	#[ORM\Column(type: 'smallint')]
 	private $position;
-
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $encounterPosition;
-
 
 	/**
 	 * @var string
@@ -263,10 +278,28 @@ class Card implements \Gedmo\Translatable\Translatable
 	private $subname;
 
 	/**
+	 * @var string
+	 */
+	#[ORM\Column(type: 'string', length: 500, nullable: true)]
+	private $meta;
+
+	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
 	private $cost;
+
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(type: 'boolean', nullable: true)]
+	private $costPerHero;
+
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(type: 'boolean', nullable: true)]
+	private $costStar;
 
 	/**
 	 * @var string
@@ -274,20 +307,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	#[ORM\Column(type: 'text', nullable: true)]
 	#[Gedmo\Translatable]
 	private $text;
-
-	/**
-	 * @var string
-	 */
-	#[ORM\Column(type: 'text', nullable: true)]
-	#[Gedmo\Translatable]
-	private $customizationText;
-
-	/**
-	 * @var string
-	 */
-	#[ORM\Column(type: 'text', nullable: true)]
-	#[Gedmo\Translatable]
-	private $customizationChange;
 
 	/**
 	 * @var string
@@ -318,12 +337,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	private $dateUpdate;
 
 	/**
-	 * @var \Date
-	 */
-	#[ORM\Column(name: 'errata_date', type: 'date', nullable: true)]
-	private $errataDate;
-
-	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint')]
@@ -333,64 +346,31 @@ class Card implements \Gedmo\Translatable\Translatable
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $skillWillpower;
+	private $resourceMental;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $skillIntellect;
+	private $resourcePhysical;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $skillCombat;
+	private $resourceEnergy;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $skillAgility;
+	private $resourceWild;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $skillWild;
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $xp;
-
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $shroud;
-
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $doom;
-
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $clues;
-
-	/**
-	 * @var boolean
-	 */
-	#[ORM\Column(type: 'boolean', nullable: true)]
-	private $cluesFixed;
+	private $baseThreat;
 
 	/**
 	 * @var integer
@@ -402,56 +382,79 @@ class Card implements \Gedmo\Translatable\Translatable
 	 * @var boolean
 	 */
 	#[ORM\Column(type: 'boolean', nullable: true)]
-	private $healthPerInvestigator;
+	private $healthPerGroup;
 
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $healthPerHero;
+
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(name: 'health_star', type: 'boolean', nullable: true)]
+	private $healthStar;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $sanity;
-
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $enemyFight;
-
+	private $attack;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $enemyEvade;
+	private $attackCost;
 
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(name: 'attack_star', type: 'boolean', nullable: true)]
+	private $attackStar;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $enemyDamage;
-
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $enemyHorror;
-
-
+	private $thwart;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $victory;
+	private $thwartCost;
+
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(name: 'thwart_star', type: 'boolean', nullable: true)]
+	private $thwartStar;
 
 	/**
 	 * @var integer
 	 */
 	#[ORM\Column(type: 'smallint', nullable: true)]
-	private $vengeance;
+	private $defense;
+
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(name: 'defense_star', type: 'boolean', nullable: true)]
+	private $defenseStar;
+
+	/**
+	 * @var integer
+	 */
+	#[ORM\Column(type: 'smallint', nullable: true)]
+	private $recover;
+
+	/**
+	 * @var boolean
+	 */
+	#[ORM\Column(name: 'recover_star', type: 'boolean', nullable: true)]
+	private $recoverStar;
 
 	/**
 	 * @var integer
@@ -475,26 +478,14 @@ class Card implements \Gedmo\Translatable\Translatable
 	/**
 	 * @var string
 	 */
-	#[ORM\Column(type: 'string', length: 255, nullable: true)]
-	private $tags;
-
-	/**
-	 * @var string
-	 */
-	#[ORM\Column(type: 'string', length: 255, nullable: true)]
+	#[ORM\Column(type: 'string', length: 500, nullable: true)]
 	private $deckRequirements;
 
 	/**
 	 * @var string
 	 */
-	#[ORM\Column(type: 'string', length: 1024, nullable: true)]
+	#[ORM\Column(type: 'string', length: 500, nullable: true)]
 	private $deckOptions;
-
-	/**
-	 * @var string
-	 */
-	#[ORM\Column(type: 'string', length: 1024, nullable: true)]
-	private $customizationOptions;
 
 	/**
 	 * @var string
@@ -505,14 +496,7 @@ class Card implements \Gedmo\Translatable\Translatable
 	/**
 	 * @var string
 	 */
-	#[ORM\Column(type: 'string', length: 50, nullable: true)]
-	#[Gedmo\Translatable]
-	private $slot;
-
-	/**
-	 * @var integer
-	 */
-	#[ORM\Column(type: 'smallint', nullable: true)]
+	#[ORM\Column(type: 'string', length: 4, nullable: true)]
 	private $stage;
 
 	/**
@@ -541,24 +525,11 @@ class Card implements \Gedmo\Translatable\Translatable
 	#[ORM\Column(name: 'is_unique', type: 'boolean')]
 	private $isUnique;
 
-	 /**
-	 * @var boolean
-	 */
-	#[ORM\Column(type: 'boolean', nullable: true)]
-	private $exile;
-
-	 /**
-	 * @var boolean
-	 */
-	#[ORM\Column(name: 'exceptional', type: 'boolean', options: ['default' => false])]
-	private $exceptional;
-
 	/**
 	 * @var boolean
 	 */
 	#[ORM\Column(name: 'hidden', type: 'boolean', options: ['default' => false])]
 	private $hidden;
-
 
 	/**
 	 * @var boolean
@@ -575,7 +546,7 @@ class Card implements \Gedmo\Translatable\Translatable
 	/**
 	 * @var string
 	 */
-	#[ORM\Column(name: 'octgn_id', type: 'string', length: 1024, nullable: true)]
+	#[ORM\Column(name: 'octgn_id', type: 'string', nullable: true)]
 	private $octgnId;
 
 	/**
@@ -584,13 +555,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	#[ORM\OneToMany(targetEntity: Review::class, mappedBy: 'card')]
 	#[ORM\OrderBy(['dateCreation' => 'DESC'])]
 	private $reviews;
-
-	/**
-	 * @var \Doctrine\Common\Collections\Collection
-	 */
-	#[ORM\OneToMany(targetEntity: Card::class, mappedBy: 'alternate_of')]
-	#[ORM\OrderBy(['dateCreation' => 'DESC'])]
-	private $alternates;
 
 	/**
 	 * @var \Doctrine\Common\Collections\Collection
@@ -627,13 +591,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	#[ORM\JoinColumn(name: 'faction2_id', referencedColumnName: 'id')]
 	private $faction2;
 
-	/**
-	 * @var \App\Entity\Faction
-	 */
-	#[ORM\ManyToOne(targetEntity: Faction::class)]
-	#[ORM\JoinColumn(name: 'faction3_id', referencedColumnName: 'id')]
-	private $faction3;
-
 		/**
 	 * @var \App\Entity\Subtype
 	 */
@@ -650,30 +607,22 @@ class Card implements \Gedmo\Translatable\Translatable
 	/**
 	 * @var \App\Entity\Card
 	 */
-	#[ORM\ManyToOne(targetEntity: Card::class, inversedBy: 'linked_from')]
-	#[ORM\JoinColumn(name: 'linked_id', referencedColumnName: 'id')]
-	private $linked_to;
-
-	/**
-	 * @var \App\Entity\Card
-	 */
-	#[ORM\ManyToOne(targetEntity: Card::class, inversedBy: 'alternates')]
-	#[ORM\JoinColumn(name: 'alternate_id', referencedColumnName: 'id')]
-	private $alternate_of;
-
-		/**
-	 * @var \App\Entity\Card
-	 */
 	#[ORM\ManyToOne(targetEntity: Card::class, inversedBy: 'duplicates')]
 	#[ORM\JoinColumn(name: 'duplicate_id', referencedColumnName: 'id')]
 	private $duplicate_of;
 
 	/**
-	* @var \App\Entity\Encounter
-	*/
-	#[ORM\ManyToOne(targetEntity: Encounter::class, inversedBy: 'cards')]
-	#[ORM\JoinColumn(name: 'encounter_id', referencedColumnName: 'id')]
-	private $encounter;
+	 * @var \App\Entity\Card
+	 */
+	#[ORM\ManyToOne(targetEntity: Card::class, inversedBy: 'linked_from')]
+	#[ORM\JoinColumn(name: 'linked_id', referencedColumnName: 'id')]
+	private $linked_to;
+
+	/**
+	 * @var string
+	 */
+	#[ORM\Column(type: 'text', nullable: true)]
+	private $errata;
 
 	/**
 	 * Constructor
@@ -681,7 +630,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	public function __construct()
 	{
 	  $this->reviews = new \Doctrine\Common\Collections\ArrayCollection();
-		$this->alternates = new \Doctrine\Common\Collections\ArrayCollection();
 		$this->duplicates = new \Doctrine\Common\Collections\ArrayCollection();
   }
 
@@ -718,32 +666,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	{
 		return $this->position;
 	}
-
-	/**
-	 * Set encounter position
-	 *
-	 * @param integer $encounterPosition
-	 *
-	 * @return Card
-	 */
-	public function setEncounterPosition($encounterPosition)
-	{
-		$this->encounterPosition = $encounterPosition;
-
-		return $this;
-	}
-
-	/**
-	 * Get encounter position
-	 *
-	 * @return integer
-	 */
-	public function getEncounterPosition()
-	{
-		return $this->encounterPosition;
-	}
-
-
 
 	/**
 	 * Set code
@@ -817,7 +739,7 @@ class Card implements \Gedmo\Translatable\Translatable
 		return $this->realName;
 	}
 
-	 /**
+	/**
 	 * Set backName
 	 *
 	 * @param string $backName
@@ -891,52 +813,51 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 	/**
-	 * Set customizationText
+	 * Set costPerHero
 	 *
-	 * @param string $customizationText
+	 * @param boolean $costPerHero
 	 *
 	 * @return Card
 	 */
-	public function setCustomizationText($customizationText)
+	public function setCostPerHero($costPerHero)
 	{
-		$this->customizationText = $customizationText;
+		$this->costPerHero = $costPerHero;
 
 		return $this;
 	}
 
 	/**
-	 * Get customizationText
+	 * Get costPerHero
 	 *
-	 * @return string
+	 * @return boolean
 	 */
-	public function getCustomizationText()
+	public function getCostPerHero()
 	{
-		return $this->customizationText;
+		return $this->costPerHero;
 	}
 
-
 	/**
-	 * Set customizationChange
+	 * Set costStar
 	 *
-	 * @param string $customizationChange
+	 * @param boolean $costStar
 	 *
 	 * @return Card
 	 */
-	public function setCustomizationChange($customizationChange)
+	public function setCostStar($costStar)
 	{
-		$this->customizationChange = $customizationChange;
+		$this->costStar = $costStar;
 
 		return $this;
 	}
 
 	/**
-	 * Get customizationText
+	 * Get costStar
 	 *
-	 * @return string
+	 * @return boolean
 	 */
-	public function getCustomizationChange()
+	public function getCostStar()
 	{
-		return $this->customizationChange;
+		return $this->costStar;
 	}
 
 	/**
@@ -1062,30 +983,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 	/**
-	 * Set errataDate
-	 *
-	 * @param \Date $errataDate
-	 *
-	 * @return Card
-	 */
-	public function setErrataDate($errataDate)
-	{
-		$this->errataDate = $errataDate;
-
-		return $this;
-	}
-
-	/**
-	 * Get dateUpdate
-	 *
-	 * @return \Date
-	 */
-	public function getErrataDate()
-	{
-		return $this->errataDate;
-	}
-
-	/**
 	 * Set quantity
 	 *
 	 * @param integer $quantity
@@ -1108,6 +1005,30 @@ class Card implements \Gedmo\Translatable\Translatable
 	{
 		return $this->quantity;
 	}
+
+	/**
+     * Set meta
+     *
+     * @param string $meta
+     *
+     * @return Card
+     */
+    public function setMeta($meta)
+    {
+        $this->meta = $meta;
+
+        return $this;
+    }
+
+    /**
+     * Get meta
+     *
+     * @return string
+     */
+    public function getMeta()
+    {
+        return $this->meta;
+    }
 
 	/**
 	 * Set health
@@ -1133,56 +1054,52 @@ class Card implements \Gedmo\Translatable\Translatable
 		return $this->health;
 	}
 
-
 	/**
-	 * Set healthPerInvestigator
+	 * Set healthPerPlayer
 	 *
-	 * @param boolean $healthPerInvestigator
+	 * @param boolean $healthPerPlayer
 	 *
 	 * @return Card
 	 */
-	public function setHealthPerInvestigator($healthPerInvestigator)
+	public function setHealthPerPlayer($healthPerPlayer)
 	{
-		$this->healthPerInvestigator = $healthPerInvestigator;
+		$this->healthPerPlayer = $healthPerPlayer;
 
 		return $this;
 	}
 
 	/**
-	 * Get healthPerInvestigator
+	 * Get healthPerPlayer
 	 *
 	 * @return boolean
 	 */
-	public function getHealthPerInvestigator()
+	public function getHealthPerPlayer()
 	{
-		return $this->healthPerInvestigator;
+		return $this->healthPerPlayer;
 	}
 
-
 	/**
-	 * Set sanity
+	 * Set healthStar
 	 *
-	 * @param integer $sanity
+	 * @param boolean $healthStar
 	 *
 	 * @return Card
 	 */
-	public function setSanity($sanity)
+	public function setHealthStar($healthStar)
 	{
-		$this->sanity = $sanity;
-
+		$this->healthStar = $healthStar;
 		return $this;
 	}
 
 	/**
-	 * Get sanity
+	 * Get healthStar
 	 *
-	 * @return integer
+	 * @return boolean
 	 */
-	public function getSanity()
+	public function getHealthStar()
 	{
-		return $this->sanity;
+		return $this->healthStar;
 	}
-
 
 	/**
 	 * Set enemy fight
@@ -1257,33 +1174,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	{
 		return $this->enemyDamage;
 	}
-
-
-	/**
-	 * Set damage sanity
-	 *
-	 * @param integer $enemyHorror
-	 *
-	 * @return Card
-	 */
-	public function setEnemyHorror($enemyHorror)
-	{
-		$this->enemyHorror = $enemyHorror;
-
-		return $this;
-	}
-
-	/**
-	 * Get damageSanity
-	 *
-	 * @return integer
-	 */
-	public function getEnemyHorror()
-	{
-		return $this->enemyHorror;
-	}
-
-
 
 	/**
 	 * Set victory
@@ -1362,261 +1252,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 	/**
-	 * Set skillWillpower
-	 *
-	 * @param integer $skillWillpower
-	 *
-	 * @return Card
-	 */
-	public function setSkillWillpower($skillWillpower)
-	{
-		$this->skillWillpower = $skillWillpower;
-
-		return $this;
-	}
-
-	/**
-	 * Get skillWillpower
-	 *
-	 * @return integer
-	 */
-	public function getSkillWillpower()
-	{
-		return $this->skillWillpower;
-	}
-
-		/**
-	 * Set skillIntellect
-	 *
-	 * @param integer $skillIntellect
-	 *
-	 * @return Card
-	 */
-	public function setSkillIntellect($skillIntellect)
-	{
-		$this->skillIntellect = $skillIntellect;
-
-		return $this;
-	}
-
-	/**
-	 * Get skillIntellect
-	 *
-	 * @return integer
-	 */
-	public function getSkillIntellect()
-	{
-		return $this->skillIntellect;
-	}
-
-
-		/**
-	 * Set skillCombat
-	 *
-	 * @param integer $skillCombat
-	 *
-	 * @return Card
-	 */
-	public function setSkillCombat($skillCombat)
-	{
-		$this->skillCombat = $skillCombat;
-
-		return $this;
-	}
-
-	/**
-	 * Get skillCombat
-	 *
-	 * @return integer
-	 */
-	public function getSkillCombat()
-	{
-		return $this->skillCombat;
-	}
-
-
-		/**
-	 * Set skillAgility
-	 *
-	 * @param integer $skillAgility
-	 *
-	 * @return Card
-	 */
-	public function setSkillAgility($skillAgility)
-	{
-		$this->skillAgility = $skillAgility;
-
-		return $this;
-	}
-
-	/**
-	 * Get skillAgility
-	 *
-	 * @return integer
-	 */
-	public function getSkillAgility()
-	{
-		return $this->skillAgility;
-	}
-
-		/**
-	 * Set skillWild
-	 *
-	 * @param integer $skillWild
-	 *
-	 * @return Card
-	 */
-	public function setSkillWild($skillWild)
-	{
-		$this->skillWild = $skillWild;
-
-		return $this;
-	}
-
-	/**
-	 * Get skillWild
-	 *
-	 * @return integer
-	 */
-	public function getSkillWild()
-	{
-		return $this->skillWild;
-	}
-
-	/**
-	 * Set xp
-	 *
-	 * @param integer $xp
-	 *
-	 * @return Card
-	 */
-	public function setXp($xp)
-	{
-		$this->xp = $xp;
-
-		return $this;
-	}
-
-	/**
-	 * Get xp
-	 *
-	 * @return integer
-	 */
-	public function getXp()
-	{
-		return $this->xp;
-	}
-
-
-
-	/**
-	 * Set shroud
-	 *
-	 * @param integer $shroud
-	 *
-	 * @return Card
-	 */
-	public function setShroud($shroud)
-	{
-		$this->shroud = $shroud;
-
-		return $this;
-	}
-
-	/**
-	 * Get shroud
-	 *
-	 * @return integer
-	 */
-	public function getShroud()
-	{
-		return $this->shroud;
-	}
-
-
-
-
-	/**
-	 * Set clues
-	 *
-	 * @param integer $clues
-	 *
-	 * @return Card
-	 */
-	public function setClues($clues)
-	{
-		$this->clues = $clues;
-
-		return $this;
-	}
-
-	/**
-	 * Get clues
-	 *
-	 * @return integer
-	 */
-	public function getClues()
-	{
-		return $this->clues;
-	}
-
-
-
-	/**
-	 * Set cluesFixed
-	 *
-	 * @param boolean $cluesFixed
-	 *
-	 * @return Card
-	 */
-	public function setCluesFixed($cluesFixed)
-	{
-		$this->cluesFixed = $cluesFixed;
-
-		return $this;
-	}
-
-	/**
-	 * Get cluesFixed
-	 *
-	 * @return boolean
-	 */
-	public function getCluesFixed()
-	{
-		return $this->cluesFixed;
-	}
-
-
-
-	/**
-	 * Set doom
-	 *
-	 * @param integer $doom
-	 *
-	 * @return Card
-	 */
-	public function setDoom($doom)
-	{
-		$this->doom = $doom;
-
-		return $this;
-	}
-
-	/**
-	 * Get doom
-	 *
-	 * @return integer
-	 */
-	public function getDoom()
-	{
-		return $this->doom;
-	}
-
-
-
-
-
-	/**
 	 * Set traits
 	 *
 	 * @param string $traits
@@ -1665,30 +1300,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 	/**
-	 * Get tags
-	 *
-	 * @return string
-	 */
-	public function getTags()
-	{
-		return $this->tags;
-	}
-
-	/**
-	 * Set traits
-	 *
-	 * @param string $tags
-	 *
-	 * @return Card
-	 */
-	public function setTags($tags)
-	{
-		$this->tags = $tags;
-
-		return $this;
-	}
-
-	/**
 	 * Set deckRequirements
 	 *
 	 * @param string $deckRequirements
@@ -1713,7 +1324,7 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 
-	/**
+		/**
 	 * Set deckOptions
 	 *
 	 * @param string $deckOptions
@@ -1731,33 +1342,9 @@ class Card implements \Gedmo\Translatable\Translatable
 	 *
 	 * @return string
 	 */
-	public function getDeckOptions()
+	public function getdeckOptions()
 	{
 		return $this->deckOptions;
-	}
-
-
-	/**
-	 * Set customizationOptions
-	 *
-	 * @param string $customizationOptions
-	 *
-	 * @return Card
-	 */
-	public function setCustomizationOptions($customizationOptions)
-	{
-		$this->customizationOptions = $customizationOptions;
-		return $this;
-	}
-
-	/**
-	 * Get customizationOptions
-	 *
-	 * @return string
-	 */
-	public function getCustomizationOptions()
-	{
-		return $this->customizationOptions;
 	}
 
 		/**
@@ -1784,35 +1371,11 @@ class Card implements \Gedmo\Translatable\Translatable
 		return $this->restrictions;
 	}
 
-		/**
-	 * Set slot
-	 *
-	 * @param string $slot
-	 *
-	 * @return Card
-	 */
-	public function setSlot($slot)
-	{
-		$this->slot = $slot;
-
-		return $this;
-	}
-
-	/**
-	 * Get slot
-	 *
-	 * @return string
-	 */
-	public function getSlot()
-	{
-		return $this->slot;
-	}
-
 
 	/**
 	 * Set stage
 	 *
-	 * @param integer $stage
+	 * @param string $stage
 	 *
 	 * @return Card
 	 */
@@ -1826,7 +1389,7 @@ class Card implements \Gedmo\Translatable\Translatable
 	/**
 	 * Get stage
 	 *
-	 * @return integer
+	 * @return string
 	 */
 	public function getStage()
 	{
@@ -1933,30 +1496,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 	/**
-	 * Set exile
-	 *
-	 * @param boolean $exile
-	 *
-	 * @return Card
-	 */
-	public function setExile($exile)
-	{
-		$this->exile = $exile;
-
-		return $this;
-	}
-
-	/**
-	 * Get exile
-	 *
-	 * @return boolean
-	 */
-	public function getExile()
-	{
-		return $this->exile;
-	}
-
-	/**
 	 * Set hidden
 	 *
 	 * @param boolean $hidden
@@ -2003,32 +1542,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	{
 		return $this->permanent;
 	}
-
-
-	/**
-	 * Set Exceptional
-	 *
-	 * @param boolean $exceptional
-	 *
-	 * @return Card
-	 */
-	public function setExceptional($exceptional)
-	{
-		$this->exceptional = $exceptional;
-
-		return $this;
-	}
-
-	/**
-	 * Get exceptional
-	 *
-	 * @return boolean
-	 */
-	public function getExceptional()
-	{
-		return $this->exceptional;
-	}
-
 
 	/**
 	 * Set doubleSided
@@ -2123,40 +1636,6 @@ class Card implements \Gedmo\Translatable\Translatable
 
 
 	/**
-	 * Add alternates
-	 *
-	 * @param \App\Entity\Card $alternate
-	 *
-	 * @return Card
-	 */
-	public function addAlternate(\App\Entity\Card $alternate)
-	{
-		$this->alternates[] = $alternate;
-
-		return $this;
-	}
-
-	/**
-	 * Remove alternates
-	 *
-	 * @param \App\Entity\Card $alternate
-	 */
-	public function removeAlternate(\App\Entity\Card $alternate)
-	{
-		$this->alternates->removeElement($alternate);
-	}
-
-	/**
-	 * Get alternates
-	 *
-	 * @return \Doctrine\Common\Collections\Collection
-	 */
-	public function getAlternates()
-	{
-		return $this->alternates;
-	}
-
-/**
 	 * Add duplicates
 	 *
 	 * @param \App\Entity\Card $duplicate
@@ -2189,7 +1668,6 @@ class Card implements \Gedmo\Translatable\Translatable
 	{
 		return $this->duplicates;
 	}
-
 
 	/**
 	 * Set pack
@@ -2302,38 +1780,13 @@ class Card implements \Gedmo\Translatable\Translatable
 	}
 
 	/**
-	 * Get faction2
+	 * Get faction
 	 *
 	 * @return \App\Entity\Faction
 	 */
 	public function getFaction2()
 	{
 		return $this->faction2;
-	}
-
-
-	/**
-	 * Set faction3
-	 *
-	 * @param \App\Entity\Faction $faction3
-	 *
-	 * @return Card
-	 */
-	public function setFaction3(?\App\Entity\Faction $faction3 = null)
-	{
-		$this->faction3 = $faction3;
-
-		return $this;
-	}
-
-	/**
-	 * Get faction3
-	 *
-	 * @return \App\Entity\Faction
-	 */
-	public function getFaction3()
-	{
-		return $this->faction3;
 	}
 
 
@@ -2360,28 +1813,6 @@ class Card implements \Gedmo\Translatable\Translatable
 		return $this->linked_to;
 	}
 
-	/**
-	 * set alternateOf
-	 *
-	 * @param \App\Entity\Card $card
-	 *
-	 * @return Card
-	 */
-	public function setAlternateOf(?\App\Entity\Card $alternateOf = null)
-	{
-		$this->alternate_of = $alternateOf;
-		return $this;
-	}
-
-	/**
-	 * Get alternateOf
-	 *
-	 * @return \App\Entity\Card
-	 */
-	public function getAlternateOf()
-	{
-		return $this->alternate_of;
-	}
 
 	/**
 	 * set duplicateOf
@@ -2406,29 +1837,6 @@ class Card implements \Gedmo\Translatable\Translatable
 		return $this->duplicate_of;
 	}
 
-	 /**
-	 * set Encounter
-	 *
-	 * @param \App\Entity\Encounter $encounter
-	 *
-	 * @return Card
-	 */
-	public function setEncounter(?\App\Entity\Encounter $encounter = null)
-	{
-		$this->encounter = $encounter;
-
-		return $this;
-	}
-
-	/**
-	 * Get encounter
-	 *
-	 * @return \App\Entity\Encounter
-	 */
-	public function getEncounter()
-	{
-		return $this->encounter;
-	}
 
 	/*
 	* I18N vars
@@ -2474,123 +1882,1121 @@ class Card implements \Gedmo\Translatable\Translatable
 	{
 		return $this->linked_from;
 	}
-	/**
-	 * @var boolean
-	 */
-	#[ORM\Column(name: 'myriad', type: 'boolean', nullable: true)]
-	private $myriad = false;
 
-	/**
-	 * @var String
-	 */
-	#[ORM\Column(name: 'bonded_to', type: 'string', length: 1024, nullable: true)]
-	private $bondedTo;
-
-	/**
-	 * @var Integer
-	 */
-	#[ORM\Column(name: 'bonded_count', type: 'smallint', nullable: true)]
-	private $bondedCount;
-
-	/**
-	 * Set myriad
-	 *
-	 * @param boolean $myriad
-	 *
-	 * @return Card
-	 */
-	public function setMyriad($myriad)
-	{
-		$this->myriad = $myriad;
-
-		return $this;
-	}
-
-	/**
-	 * Get myriad
-	 *
-	 * @return boolean
-	 */
-	public function getMyriad()
-	{
-		return $this->myriad;
-	}
-
-	/**
-	 * Set bondedTo
-	 *
-	 * @param $realName
-	 *
-	 * @return Card
-	 */
-	public function setBondedTo($realName)
-	{
-		$this->bondedTo = $realName;
-
-		return $this;
-	}
-
-	/**
-	 * Get bondedTo
-	 *
-	 * @return string
-	 */
-	public function getBondedTo()
-	{
-		return $this->bondedTo;
-	}
-
-		/**
-	 * Set bondedCount
-	 *
-	 * @param $count
-	 *
-	 * @return Card
-	 */
-	public function setBondedCount($count)
-	{
-		$this->bondedCount = $count;
-
-		return $this;
-	}
-
-	/**
-	 * Get bondedCount
-	 *
-	 * @return integer
-	 */
-	public function getBondedCount()
-	{
-		return $this->bondedCount;
-	}
     /**
-     * @var string
+     * @var integer
      */
-    #[ORM\Column(type: 'string', length: 50, nullable: true)]
-    private $realSlot;
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $defenseCost;
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $recoverCost;
 
 
     /**
-     * Set realSlot.
+     * Set resourceEnergy
      *
-     * @param string $realSlot
+     * @param integer $resourceEnergy
      *
      * @return Card
      */
-    public function setRealSlot($realSlot)
+    public function setResourceEnergy($resourceEnergy)
     {
-        $this->realSlot = $realSlot;
+        $this->resourceEnergy = $resourceEnergy;
 
         return $this;
     }
 
     /**
-     * Get realSlot.
+     * Get resourceEnergy
+     *
+     * @return integer
+     */
+    public function getResourceEnergy()
+    {
+        return $this->resourceEnergy;
+    }
+
+    /**
+     * Set resourcePhysical
+     *
+     * @param integer $resourcePhysical
+     *
+     * @return Card
+     */
+    public function setResourcePhysical($resourcePhysical)
+    {
+        $this->resourcePhysical = $resourcePhysical;
+
+        return $this;
+    }
+
+    /**
+     * Get resourcePhysical
+     *
+     * @return integer
+     */
+    public function getResourcePhysical()
+    {
+        return $this->resourcePhysical;
+    }
+
+    /**
+     * Set resourceMental
+     *
+     * @param integer $resourceMental
+     *
+     * @return Card
+     */
+    public function setResourceMental($resourceMental)
+    {
+        $this->resourceMental = $resourceMental;
+
+        return $this;
+    }
+
+    /**
+     * Get resourceMental
+     *
+     * @return integer
+     */
+    public function getResourceMental()
+    {
+        return $this->resourceMental;
+    }
+
+    /**
+     * Set resourceWild
+     *
+     * @param integer $resourceWild
+     *
+     * @return Card
+     */
+    public function setResourceWild($resourceWild)
+    {
+        $this->resourceWild = $resourceWild;
+
+        return $this;
+    }
+
+    /**
+     * Get resourceWild
+     *
+     * @return integer
+     */
+    public function getResourceWild()
+    {
+        return $this->resourceWild;
+    }
+
+    /**
+     * Set healthPerGroup
+     *
+     * @param boolean $healthPerGroup
+     *
+     * @return Card
+     */
+    public function setHealthPerGroup($healthPerGroup)
+    {
+        $this->healthPerGroup = $healthPerGroup;
+
+        return $this;
+    }
+
+    /**
+     * Get healthPerGroup
+     *
+     * @return boolean
+     */
+    public function getHealthPerGroup()
+    {
+        return $this->healthPerGroup;
+    }
+
+    /**
+     * Set healthPerHero
+     *
+     * @param boolean $healthPerHero
+     *
+     * @return Card
+     */
+    public function setHealthPerHero($healthPerHero)
+    {
+        $this->healthPerHero = $healthPerHero;
+
+        return $this;
+    }
+
+    /**
+     * Get healthPerHero
+     *
+     * @return boolean
+     */
+    public function getHealthPerHero()
+    {
+        return $this->healthPerHero;
+    }
+
+    /**
+     * Set thwart
+     *
+     * @param integer $thwart
+     *
+     * @return Card
+     */
+    public function setThwart($thwart)
+    {
+        $this->thwart = $thwart;
+
+        return $this;
+    }
+
+    /**
+     * Get thwart
+     *
+     * @return integer
+     */
+    public function getThwart()
+    {
+        return $this->thwart;
+    }
+
+    /**
+     * Set thwartCost
+     *
+     * @param integer $thwartCost
+     *
+     * @return Card
+     */
+    public function setThwartCost($thwartCost)
+    {
+        $this->thwartCost = $thwartCost;
+
+        return $this;
+    }
+
+    /**
+     * Get thwartCost
+     *
+     * @return integer
+     */
+    public function getThwartCost()
+    {
+        return $this->thwartCost;
+    }
+
+    /**
+     * Set thwartStar
+     *
+     * @param boolean $thwartStar
+     *
+     * @return Card
+     */
+    public function setThwartStar($thwartStar)
+    {
+        $this->thwartStar = $thwartStar;
+        return $this;
+    }
+
+    /**
+     * Get thwartStar
+     *
+     * @return boolean
+     */
+    public function getThwartStar()
+    {
+        return $this->thwartStar;
+    }
+
+    /**
+     * Set attack
+     *
+     * @param integer $attack
+     *
+     * @return Card
+     */
+    public function setAttack($attack)
+    {
+        $this->attack = $attack;
+
+        return $this;
+    }
+
+    /**
+     * Get attack
+     *
+     * @return integer
+     */
+    public function getAttack()
+    {
+        return $this->attack;
+    }
+
+    /**
+     * Set attackCost
+     *
+     * @param integer $attackCost
+     *
+     * @return Card
+     */
+    public function setAttackCost($attackCost)
+    {
+        $this->attackCost = $attackCost;
+
+        return $this;
+    }
+
+    /**
+     * Get attackCost
+     *
+     * @return integer
+     */
+    public function getAttackCost()
+    {
+        return $this->attackCost;
+    }
+
+    /**
+     * Set attackStar
+     *
+     * @param boolean $attackStar
+     *
+     * @return Card
+     */
+    public function setAttackStar($attackStar)
+    {
+        $this->attackStar = $attackStar;
+        return $this;
+    }
+
+    /**
+     * Get attackStar
+     *
+     * @return boolean
+     */
+    public function getAttackStar()
+    {
+        return $this->attackStar;
+    }
+
+    /**
+     * Set defense
+     *
+     * @param integer $defense
+     *
+     * @return Card
+     */
+    public function setDefense($defense)
+    {
+        $this->defense = $defense;
+
+        return $this;
+    }
+
+    /**
+     * Get defense
+     *
+     * @return integer
+     */
+    public function getDefense()
+    {
+        return $this->defense;
+    }
+
+    /**
+     * Set defenseCost
+     *
+     * @param integer $defenseCost
+     *
+     * @return Card
+     */
+    public function setDefenseCost($defenseCost)
+    {
+        $this->defenseCost = $defenseCost;
+
+        return $this;
+    }
+
+    /**
+     * Get defenseCost
+     *
+     * @return integer
+     */
+    public function getDefenseCost()
+    {
+        return $this->defenseCost;
+    }
+
+    /**
+     * Set defenseStar
+     *
+     * @param boolean $defenseStar
+     *
+     * @return Card
+     */
+    public function setDefenseStar($defenseStar)
+    {
+        $this->defenseStar = $defenseStar;
+        return $this;
+    }
+
+    /**
+     * Get defenseStar
+     *
+     * @return boolean
+     */
+    public function getDefenseStar()
+    {
+        return $this->defenseStar;
+    }
+
+    /**
+     * Set recover
+     *
+     * @param integer $recover
+     *
+     * @return Card
+     */
+    public function setRecover($recover)
+    {
+        $this->recover = $recover;
+
+        return $this;
+    }
+
+    /**
+     * Get recover
+     *
+     * @return integer
+     */
+    public function getRecover()
+    {
+        return $this->recover;
+    }
+
+    /**
+     * Set recoverCost
+     *
+     * @param integer $recoverCost
+     *
+     * @return Card
+     */
+    public function setRecoverCost($recoverCost)
+    {
+        $this->recoverCost = $recoverCost;
+
+        return $this;
+    }
+
+    /**
+     * Get recoverCost
+     *
+     * @return integer
+     */
+    public function getRecoverCost()
+    {
+        return $this->recoverCost;
+    }
+
+    /**
+     * Set recoverStar
+     *
+     * @param boolean $recoverStar
+     *
+     * @return Card
+     */
+    public function setRecoverStar($recoverStar)
+    {
+        $this->recoverStar = $recoverStar;
+        return $this;
+    }
+
+    /**
+     * Get recoverStar
+     *
+     * @return boolean
+     */
+    public function getRecoverStar()
+    {
+        return $this->recoverStar;
+    }
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $scheme;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(name: 'scheme_star', type: 'boolean', nullable: true)]
+    private $schemeStar;
+
+    /**
+     * Set scheme
+     *
+     * @param integer $scheme
+     *
+     * @return Card
+     */
+    public function setScheme($scheme)
+    {
+        $this->scheme = $scheme;
+
+        return $this;
+    }
+
+    /**
+     * Get scheme
+     *
+     * @return integer
+     */
+    public function getScheme()
+    {
+        return $this->scheme;
+    }
+
+    /**
+     * Set schemeStar
+     *
+     * @param boolean $schemeStar
+     *
+     * @return Card
+     */
+    public function setSchemeStar($schemeStar)
+    {
+        $this->schemeStar = $schemeStar;
+        return $this;
+    }
+
+    /**
+     * Get schemeStar
+     *
+     * @return boolean
+     */
+    public function getSchemeStar()
+    {
+        return $this->schemeStar;
+    }
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $setPosition;
+
+    /**
+     * Set setPosition
+     *
+     * @param integer $setPosition
+     *
+     * @return Card
+     */
+    public function setSetPosition($setPosition)
+    {
+        $this->setPosition = $setPosition;
+
+        return $this;
+    }
+
+    /**
+     * Get setPosition
+     *
+     * @return integer
+     */
+    public function getSetPosition()
+    {
+        return $this->setPosition;
+    }
+    /**
+     * @var \App\Entity\Cardset
+     */
+    #[ORM\ManyToOne(targetEntity: Cardset::class, inversedBy: 'cards')]
+    #[ORM\JoinColumn(name: 'set_id', referencedColumnName: 'id')]
+    private $card_set;
+
+
+    /**
+     * Set cardSet
+     *
+     * @param \App\Entity\Cardset $cardSet
+     *
+     * @return Card
+     */
+    public function setCardSet(?\App\Entity\Cardset $cardSet = null)
+    {
+        $this->card_set = $cardSet;
+
+        return $this;
+    }
+
+    /**
+     * Get cardSet
+     *
+     * @return \App\Entity\Cardset
+     */
+    public function getCardSet()
+    {
+        return $this->card_set;
+    }
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $handSize;
+
+
+    /**
+     * Set handSize
+     *
+     * @param integer $handSize
+     *
+     * @return Card
+     */
+    public function setHandSize($handSize)
+    {
+        $this->handSize = $handSize;
+
+        return $this;
+    }
+
+    /**
+     * Get handSize
+     *
+     * @return integer
+     */
+    public function getHandSize()
+    {
+        return $this->handSize;
+    }
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $boost;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(name: 'boost_star', type: 'boolean', nullable: true)]
+    private $boostStar;
+
+    /**
+     * Set boost
+     *
+     * @param integer $boost
+     *
+     * @return Card
+     */
+    public function setBoost($boost)
+    {
+        $this->boost = $boost;
+
+        return $this;
+    }
+
+    /**
+     * Get boost
+     *
+     * @return integer
+     */
+    public function getBoost()
+    {
+        return $this->boost;
+    }
+
+    /**
+     * Set boostStar
+     *
+     * @param boolean $boostStar
+     *
+     * @return Card
+     */
+    public function setBoostStar($boostStar)
+    {
+        $this->boostStar = $boostStar;
+        return $this;
+    }
+
+    /**
+     * Get boostStar
+     *
+     * @return boolean
+     */
+    public function getBoostStar()
+    {
+        return $this->boostStar;
+    }
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $baseThreatFixed;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $baseThreatPerGroup;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $baseThreatStar;
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $escalationThreat;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $escalationThreatFixed;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(name: 'escalation_threat_star', type: 'boolean', nullable: true)]
+    private $escalationThreatStar;
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $threat;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $threatFixed;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(type: 'boolean', nullable: true)]
+    private $threatPerGroup;
+
+    /**
+     * @var boolean
+     */
+    #[ORM\Column(name: 'threat_star', type: 'boolean', nullable: true)]
+    private $threatStar;
+
+
+    /**
+     * Set baseThreat
+     *
+     * @param integer $baseThreat
+     *
+     * @return Card
+     */
+    public function setBaseThreat($baseThreat)
+    {
+        $this->baseThreat = $baseThreat;
+
+        return $this;
+    }
+
+    /**
+     * Get baseThreat
+     *
+     * @return integer
+     */
+    public function getBaseThreat()
+    {
+        return $this->baseThreat;
+    }
+
+    /**
+     * Set baseThreatFixed
+     *
+     * @param boolean $baseThreatFixed
+     *
+     * @return Card
+     */
+    public function setBaseThreatFixed($baseThreatFixed)
+    {
+        $this->baseThreatFixed = $baseThreatFixed;
+
+        return $this;
+    }
+
+    /**
+     * Get baseThreatFixed
+     *
+     * @return boolean
+     */
+    public function getBaseThreatFixed()
+    {
+        return $this->baseThreatFixed;
+    }
+
+    /**
+     * Set baseThreatPerGroup
+     *
+     * @param boolean $baseThreatPerGroup
+     *
+     * @return Card
+     */
+    public function setBaseThreatPerGroup($baseThreatPerGroup)
+    {
+        $this->baseThreatPerGroup = $baseThreatPerGroup;
+
+        return $this;
+    }
+
+    /**
+     * Get baseThreatPerGroup
+     *
+     * @return boolean
+     */
+    public function getBaseThreatPerGroup()
+    {
+        return $this->baseThreatPerGroup;
+    }
+
+    /**
+     * Set baseThreatStar
+     *
+     * @param boolean $baseThreatStar
+     *
+     * @return Card
+     */
+    public function setBaseThreatStar($baseThreatStar)
+    {
+        $this->baseThreatStar = $baseThreatStar;
+
+        return $this;
+    }
+
+    /**
+     * Get baseThreatStar
+     *
+     * @return boolean
+     */
+    public function getBaseThreatStar()
+    {
+        return $this->baseThreatStar;
+    }
+
+    /**
+     * Set escalationThreat
+     *
+     * @param integer $escalationThreat
+     *
+     * @return Card
+     */
+    public function setEscalationThreat($escalationThreat)
+    {
+        $this->escalationThreat = $escalationThreat;
+
+        return $this;
+    }
+
+    /**
+     * Get escalationThreat
+     *
+     * @return integer
+     */
+    public function getEscalationThreat()
+    {
+        return $this->escalationThreat;
+    }
+
+    /**
+     * Set escalationThreatFixed
+     *
+     * @param boolean $escalationThreatFixed
+     *
+     * @return Card
+     */
+    public function setEscalationThreatFixed($escalationThreatFixed)
+    {
+        $this->escalationThreatFixed = $escalationThreatFixed;
+
+        return $this;
+    }
+
+    /**
+     * Get escalationThreatFixed
+     *
+     * @return boolean
+     */
+    public function getEscalationThreatFixed()
+    {
+        return $this->escalationThreatFixed;
+    }
+
+    /**
+     * Set escalationThreatStar
+     *
+     * @param boolean $escalationThreatStar
+     *
+     * @return Card
+     */
+    public function setEscalationThreatStar($escalationThreatStar)
+    {
+        $this->escalationThreatStar = $escalationThreatStar;
+        return $this;
+    }
+
+    /**
+     * Get escalationThreatStar
+     *
+     * @return boolean
+     */
+    public function getEscalationThreatStar()
+    {
+        return $this->escalationThreatStar;
+    }
+
+    /**
+     * Set threat
+     *
+     * @param integer $threat
+     *
+     * @return Card
+     */
+    public function setThreat($threat)
+    {
+        $this->threat = $threat;
+
+        return $this;
+    }
+
+    /**
+     * Get threat
+     *
+     * @return integer
+     */
+    public function getThreat()
+    {
+        return $this->threat;
+    }
+
+    /**
+     * Set threatFixed
+     *
+     * @param boolean $threatFixed
+     *
+     * @return Card
+     */
+    public function setThreatFixed($threatFixed)
+    {
+        $this->threatFixed = $threatFixed;
+
+        return $this;
+    }
+
+    /**
+     * Get threatFixed
+     *
+     * @return boolean
+     */
+    public function getThreatFixed()
+    {
+        return $this->threatFixed;
+    }
+
+    /**
+     * Set threatPerGroup
+     *
+     * @param boolean $threatPerGroup
+     *
+     * @return Card
+     */
+    public function setThreatPerGroup($threatPerGroup)
+    {
+        $this->threatPerGroup = $threatPerGroup;
+
+        return $this;
+    }
+
+    /**
+     * Get threatPerGroup
+     *
+     * @return boolean
+     */
+    public function getThreatPerGroup()
+    {
+        return $this->threatPerGroup;
+    }
+
+    /**
+     * Set threatStar
+     *
+     * @param boolean $threatStar
+     *
+     * @return Card
+     */
+    public function setThreatStar($threatStar)
+    {
+        $this->threatStar = $threatStar;
+        return $this;
+    }
+
+    /**
+     * Get threatStar
+     *
+     * @return boolean
+     */
+    public function getThreatStar()
+    {
+        return $this->threatStar;
+    }
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $schemeCrisis;
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $schemeAcceleration;
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $schemeAmplify;
+
+    /**
+     * @var integer
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private $schemeHazard;
+
+
+    /**
+     * Set schemeCrisis
+     *
+     * @param integer $schemeCrisis
+     *
+     * @return Card
+     */
+    public function setSchemeCrisis($schemeCrisis)
+    {
+        $this->schemeCrisis = $schemeCrisis;
+
+        return $this;
+    }
+
+    /**
+     * Get schemeCrisis
+     *
+     * @return integer
+     */
+    public function getSchemeCrisis()
+    {
+        return $this->schemeCrisis;
+    }
+
+    /**
+     * Set schemeAcceleration
+     *
+     * @param integer $schemeAcceleration
+     *
+     * @return Card
+     */
+    public function setSchemeAcceleration($schemeAcceleration)
+    {
+        $this->schemeAcceleration = $schemeAcceleration;
+
+        return $this;
+    }
+
+    /**
+     * Get schemeAcceleration
+     *
+     * @return integer
+     */
+    public function getSchemeAcceleration()
+    {
+        return $this->schemeAcceleration;
+    }
+
+    /**
+     * Set schemeAmplify
+     *
+     * @param integer $schemeAmplify
+     *
+     * @return Card
+     */
+    public function setSchemeAmplify($schemeAmplify)
+    {
+        $this->schemeAmplify = $schemeAmplify;
+
+        return $this;
+    }
+
+    /**
+     * Get schemeAmplify
+     *
+     * @return integer
+     */
+    public function getSchemeAmplify()
+    {
+        return $this->schemeAmplify;
+    }
+
+    /**
+     * Set schemeHazard
+     *
+     * @param integer $schemeHazard
+     *
+     * @return Card
+     */
+    public function setSchemeHazard($schemeHazard)
+    {
+        $this->schemeHazard = $schemeHazard;
+
+        return $this;
+    }
+
+    /**
+     * Get schemeHazard
+     *
+     * @return integer
+     */
+    public function getSchemeHazard()
+    {
+        return $this->schemeHazard;
+    }
+
+    /**
+     * Set errata
+     *
+     * @param string $errata
+     *
+     * @return Card
+     */
+    public function setErrata($errata)
+    {
+        $this->errata = $errata;
+        return $this;
+    }
+
+    /**
+     * Get errata
      *
      * @return string
      */
-    public function getRealSlot()
+    public function getErrata()
     {
-        return $this->realSlot;
+        return $this->errata;
     }
 }

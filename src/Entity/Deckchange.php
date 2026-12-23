@@ -34,12 +34,6 @@ class Deckchange
     private $variation;
 
     /**
-     * @var string
-     */
-    #[ORM\Column(type: 'string', length: 1024, nullable: true)]
-    private $meta;
-
-    /**
      * @var boolean
      */
     #[ORM\Column(name: 'is_saved', type: 'boolean')]
@@ -115,30 +109,6 @@ class Deckchange
     public function getVariation()
     {
         return $this->variation;
-    }
-
-    /**
-     * Set meta
-     *
-     * @param string $meta
-     *
-     * @return Deckchange
-     */
-    public function setMeta($meta)
-    {
-        $this->meta = $meta;
-
-        return $this;
-    }
-
-    /**
-     * Get meta
-     *
-     * @return string
-     */
-    public function getMeta()
-    {
-        return $this->meta;
     }
 
     /**

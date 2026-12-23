@@ -1,7 +1,7 @@
-ArkhamDB
-========
+MarvelCDB
+=========
 
-The deckbuilder and card database for Arkham Horror: The Card Game.
+The deckbuilder and card database for Marvel Champions: The Card Game.
 Symfony 7.4, PHP 8.4, MySQL 8, Doctrine ORM 3, AssetMapper (no Node build).
 
 ## Requirements
@@ -15,8 +15,8 @@ Symfony 7.4, PHP 8.4, MySQL 8, Doctrine ORM 3, AssetMapper (no Node build).
 ## Local install
 
 ```sh
-git clone https://github.com/Kamalisk/arkhamdb.git
-cd arkhamdb
+git clone https://github.com/zzorba/marvelsdb.git
+cd marvelsdb
 composer install
 ```
 
@@ -24,7 +24,7 @@ Create `.env.local` (not in git) with your database. Every setting and its
 default is listed in `.env`.
 
 ```sh
-DATABASE_URL="mysql://user:password@127.0.0.1:3306/arkhamdb?serverVersion=8.0.46&charset=utf8"
+DATABASE_URL="mysql://user:password@127.0.0.1:3306/marvelcdb?serverVersion=8.0.46&charset=utf8"
 ```
 
 Create the database and its tables:
@@ -36,16 +36,16 @@ php bin/console doctrine:migrations:version --add --all -n   # schema:create alr
 ```
 
 Load the card data from a checkout of
-[arkhamdb-json-data](https://github.com/Kamalisk/arkhamdb-json-data):
+[marvelsdb-json-data](https://github.com/zzorba/marvelsdb-json-data):
 
 ```sh
-git clone https://github.com/Kamalisk/arkhamdb-json-data.git ../arkhamdb-json-data
-./import.sh ../arkhamdb-json-data      # cards, packs, cycles, ... (English)
-./trans.sh ../arkhamdb-json-data       # translations (optional)
+git clone https://github.com/zzorba/marvelsdb-json-data.git ../marvelsdb-json-data
+./import.sh ../marvelsdb-json-data     # cards, packs, sets, ... (English)
+./trans.sh ../marvelsdb-json-data      # translations (optional)
 ./data.sh                              # builds public/cards-*.json, which the site needs
 ```
 
-You can set `JSON_DATA=/path/to/arkhamdb-json-data` in your shell profile, and then
+You can set `JSON_DATA=/path/to/marvelsdb-json-data` in your shell profile, and then
 run `./import.sh` and `./trans.sh` without the argument.
 
 Start the web server:
@@ -59,7 +59,7 @@ Card images are not in this repo. If you have a folder of them, link it to
 
 ### Languages
 
-Each language has its own subdomain: `es.arkhamdb.com`, `de.arkhamdb.com`, ...
+Each language has its own subdomain: `es.marvelcdb.com`, `de.marvelcdb.com`, ...
 The site reads the language from the first part of the host name. Locally,
 `es.localhost:8000` works in most browsers. The languages are listed in
 `supported_locales` in `config/services.yaml`.
@@ -169,9 +169,8 @@ a local wrapper, for example for running PHP in a container, and git ignores it.
 
 | Script | What it does |
 |---|---|
-| `import.sh <json-data>` | Imports cards, packs, cycles etc. (`app:import:std`) |
+| `import.sh <json-data>` | Imports cards, packs, sets etc. (`app:import:std`) |
 | `trans.sh <json-data>` | Imports the card translations for every language |
 | `data.sh [locale]` | Rebuilds `public/cards-*.json` (`app:static`) |
-| `cgdb.sh <file>` | Downloads a pack's card data from CardGameDB as JSON for arkhamdb-json-data |
 | `install_assets.sh [images]` | Compiles the assets, links the card images |
 | `test.sh` | Runs PHPUnit |

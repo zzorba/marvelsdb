@@ -6,13 +6,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Generates a URL for one language subdomain: es.arkhamdb.com, de.arkhamdb.com, ...
- * The default locale uses the bare host (arkhamdb.com). Replaces what
+ * Generates a URL for one language subdomain: es.marvelcdb.com, de.marvelcdb.com, ...
+ * The default locale uses the bare host (marvelcdb.com). Replaces what
  * JMSI18nRoutingBundle's "hosts" strategy did when `_locale` was passed to the router.
  * LocalePrefixListener does the reverse: it reads the locale from the host.
  *
  * The base host is the current host with any locale label removed, so this works
- * on arkhamdb.com, on a staging host such as staging.example.com, and in the console (DEFAULT_URI).
+ * on marvelcdb.com, on a staging host such as staging.example.com, and in the console (DEFAULT_URI).
  */
 class LocaleUrlGenerator
 {

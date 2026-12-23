@@ -8,11 +8,11 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Sets the request locale from the language subdomain: es.arkhamdb.com -> es.
+ * Sets the request locale from the language subdomain: es.marvelcdb.com -> es.
  * Replaces JMSI18nRoutingBundle's "hosts" strategy. Runs after the router (32)
  * and before Symfony's LocaleListener (16) / LocaleAwareListener (15), so the
  * translator and the Gedmo translatable listener get the same locale.
- * Other hosts (arkhamdb.com, staging.example.com, ...) keep the default locale.
+ * Other hosts (marvelcdb.com, staging.example.com, ...) keep the default locale.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 20)]
 class LocalePrefixListener
@@ -27,7 +27,7 @@ class LocalePrefixListener
 		$request = $event->getRequest();
 		$domainPieces = explode('.', $request->getHost());
 
-		// es.arkhamdb.com, or es.staging.example.com on a staging host
+		// es.marvelcdb.com, or es.staging.example.com on a staging host
 		if (count($domainPieces) < 3) {
 			return;
 		}

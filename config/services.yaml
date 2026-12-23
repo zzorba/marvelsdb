@@ -13,23 +13,18 @@ parameters:
 
     locale: en
     default_locale: en
-    supported_locales: [en, es, de, it, fr, ko, uk, pl, ru, zh, pt]
+    supported_locales: [en, es, fr, de, it, ko]
     locale_names:
         en: English
         es: Español
+        fr: Français
         de: Deutsch
         it: Italiano
-        fr: Français
         ko: 한국어
-        uk: Українська
-        pl: Polski
-        ru: Русский
-        zh: 中文
-        pt: Português (Brasil)
 
-    game_name: 'Arkham Horror LCG'
+    game_name: 'Marvel Champions'
     publisher_name: 'Fantasy Flight Games'
-    website_name: ArkhamDB
+    website_name: MarvelCDB
 
     # per-server values (3.4: parameters.yml), see .env
     cache_expiration: '%env(int:CACHE_EXPIRATION)%'

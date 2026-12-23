@@ -1,7 +1,7 @@
 @font-face {
   font-family: 'marvel-icons';
 
-  src:  url('../fonts/ChampionsIcons.ttf?') format('truetype');
+  src:  url('../fonts/ChampionsIcons.ttf') format('truetype');
 
   font-weight: normal;
   font-style: normal;

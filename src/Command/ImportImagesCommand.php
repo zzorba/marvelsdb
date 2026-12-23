@@ -67,7 +67,7 @@ class ImportImagesCommand extends ContainerCommand
 		$repo = $em->getRepository(\App\Entity\Card::class);
 
 		$assets_helper = $this->getContainer()->get('assets.packages');
-		$rootDir = $this->getContainer()->get('kernel')->getRootDir();
+		$publicDir = $this->getContainer()->getParameter('app.public_dir');
 
 		foreach($scanned_directory as $file) {
 			//echo $directory.$file;
@@ -80,7 +80,7 @@ class ImportImagesCommand extends ContainerCommand
 				//echo $card->getName();
 				//echo " : ";
 				$imageurl = $assets_helper->getUrl('bundles/cards/'.$card->getCode());
-				$imagepath = $rootDir . '/../web' . preg_replace('/\?.*/', '', $imageurl);
+				$imagepath = $publicDir . preg_replace('/\?.*/', '', $imageurl);
 				if ($card->getDoubleSided() || $card->getLinkedTo()  || count($card->getLinkedFrom()) > 0){
 					if (isset($matches[3])) {
 						if ($matches[3] == 'b') {
@@ -151,8 +151,8 @@ class ImportImagesCommand extends ContainerCommand
 
 			$imageurl3 = $assets_helper->getUrl('bundles/cards/'.$card_code.'a.png');
 			$imageurl4 = $assets_helper->getUrl('bundles/cards/'.$card_code.'a.jpg');
-			$imagepath3 = $rootDir . '/../web' . preg_replace('/\?.*/', '', $imageurl3);
-			$imagepath4 = $rootDir . '/../web' . preg_replace('/\?.*/', '', $imageurl4);
+			$imagepath3 = $publicDir . preg_replace('/\?.*/', '', $imageurl3);
+			$imagepath4 = $publicDir . preg_replace('/\?.*/', '', $imageurl4);
 
 			$imageurl_back = $assets_helper->getUrl('bundles/cards/'.$card_code.'b.png');
 			$imageurl2_back = $assets_helper->getUrl('bundles/cards/'.$card_code.'b.jpg');

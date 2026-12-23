@@ -259,7 +259,7 @@ class ImportStdCommand extends ContainerCommand
 				$cards[] = $this->getContainer()->get('cards_data')->getCardInfo($card, true, "en");
 			}
 			$content = json_encode($cards);
-			$webdir = $this->getContainer()->get('kernel')->getRootDir() . "/../web";
+			$webdir = $this->getContainer()->getParameter('app.public_dir');
 			file_put_contents($webdir."/cards-all-".$supported_locale.".json", $content);
 
 			$list_cards = $doctrine->getRepository(\App\Entity\Card::class)->findAllWithoutEncounter();
@@ -270,7 +270,7 @@ class ImportStdCommand extends ContainerCommand
 				$cards[] = $this->getContainer()->get('cards_data')->getCardInfo($card, true, "en");
 			}
 			$content = json_encode($cards);
-			$webdir = $this->getContainer()->get('kernel')->getRootDir() . "/../web";
+			$webdir = $this->getContainer()->getParameter('app.public_dir');
 			file_put_contents($webdir."/cards-player-".$supported_locale.".json", $content);
 		}
 		$output->writeln("Done.");

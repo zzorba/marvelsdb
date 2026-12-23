@@ -553,7 +553,7 @@ class CardsData
 				$cardinfo['imagesrc'] = $imageurl;
 			} else {
 				$imageurl = $this->assets_helper->getUrl('bundles/cards/'.$card->getCode().'a.jpg');
-				$imagepath= $this->rootDir . '/../web' . preg_replace('/\?.*/', '', $imageurl);
+				$imagepath= $this->publicDir . preg_replace('/\?.*/', '', $imageurl);
 				if(file_exists($imagepath)) {
 					$cardinfo['imagesrc'] = $imageurl;
 				} else {

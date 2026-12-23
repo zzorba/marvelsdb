@@ -27,14 +27,6 @@ api_oauth2_save_deck:
     requirements:
         id: \d+
 
-api_oauth2_upgrade_deck:
-    path: /deck/upgrade/{id}
-    methods: [PUT]
-    defaults:
-        _controller: App\Controller\Oauth2Controller::upgradeDeckAction
-    requirements:
-        id: \d+
-
 api_oauth2_publish_deck:
     path: /deck/publish/{id}
     methods: [PUT]
@@ -50,16 +42,3 @@ api_oauth2_delete_deck:
         _controller: App\Controller\Oauth2Controller::deleteDeckAction
     requirements:
         id: \d+
-
-api_oauth2_list_collection:
-    path: /collection
-    methods: [GET]
-    defaults:
-        _controller: App\Controller\Oauth2Controller::listCollectionAction
-
-api_oauth2_update_collection:
-    path: /collection
-    methods: [PUT]
-    defaults:
-        _controller: App\Controller\Oauth2Controller::updateCollectionAction
-

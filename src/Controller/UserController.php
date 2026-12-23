@@ -76,7 +76,6 @@ class UserController extends BaseController
     	$notifCommenter = $request->get('notif_commenter') ? TRUE : FALSE;
     	$notifMention = $request->get('notif_mention') ? TRUE : FALSE;
     	$shareDecks = $request->get('share_decks') ? TRUE : FALSE;
-			$taboo = $request->get('taboo') ? TRUE : FALSE;
 
     	$user->setColor($faction_code);
     	$user->setResume($resume);
@@ -84,7 +83,6 @@ class UserController extends BaseController
     	$user->setIsNotifCommenter($notifCommenter);
     	$user->setIsNotifMention($notifMention);
     	$user->setIsShareDecks($shareDecks);
-			$user->setIsTaboo($taboo);
 
     	$this->getDoctrine()->getManager()->flush();
 

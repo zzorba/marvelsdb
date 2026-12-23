@@ -19,7 +19,7 @@ class DefaultController extends BaseController
 		* @var $decklist_manager DecklistManager
 		*/
 		$decklist_manager = $this->get('decklist_manager');
-		$decklist_manager->setLimit(30);
+		$decklist_manager->setLimit(50);
 
 		$typeNames = [];
 		foreach($this->getDoctrine()->getRepository(\App\Entity\Type::class)->findAll() as $type) {
@@ -28,19 +28,15 @@ class DefaultController extends BaseController
 
 		$decklists_by_popular = [];
 		$decklists_by_recent = [];
-		$decklists_by_investigator = [];
+		$decklists_by_hero = [];
 		$dupe_deck_list = [];
 
-		$type = $this->getDoctrine()->getRepository(\App\Entity\Type::class)->findOneBy(['code' => 'investigator'], ['id' => 'DESC']);
-		$qb = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->createQueryBuilder('c');
-		$cards = $qb->where('c.type = :type')
-			->andWhere('c.deckOptions IS NOT NULL AND c.deckOptions != \'\'')
-			->setParameter('type', $type)
-			->orderBy('c.id', 'ASC')
-			->getQuery()
-			->getResult();
+		$factions = $this->getDoctrine()->getRepository(\App\Entity\Faction::class)->findBy(['isPrimary' => true], ['code' => 'ASC']);
 
-		$date1 = strtotime('2025-12-01');
+		$type = $this->getDoctrine()->getRepository(\App\Entity\Type::class)->findOneBy(['code' => 'hero'], ['id' => 'DESC']);
+		$cards = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findBy(['type' => $type], ['id' => 'ASC']);
+
+		$date1 = strtotime('2026-12-07');
 		$date2 = time();
 
 		$year1 = date('Y', $date1);
@@ -54,56 +50,94 @@ class DefaultController extends BaseController
 		$weeks_since = ($diff / (60 * 60 * 24 * 7));
 		if ($weeks_since >= 0 && $weeks_since < count($cards)) {
 			$card = $cards[$weeks_since];
-			if (!$card->getDeckOptions()) {
+			if (!$card->getMeta()) {
 				$card = $cards[$weeks_since - 1];
 			}
-			if (!$card->getDeckOptions()) {
+			if (!$card->getMeta()) {
 				$card = $cards[$weeks_since - 2];
 			}
 		} else {
-			throw new \Exception("Ran out of investigators for spotlight.");
+			throw new \Exception("Ran out of heroes for spotlight.");
 		}
 
-		$paginator = $decklist_manager->findDecklistsByInvestigator($card, true);
+		$paginator = $decklist_manager->findDecklistsByHero($card, true, false);
 		$iterator = $paginator->getIterator();
 		$userCheck = [];
-		while($iterator->valid() && count($decklists_by_investigator) < 8)
+		while($iterator->valid() && count($decklists_by_hero) < 10)
 		{
 			$decklist = $iterator->current();
 			if (!isset($userCheck[$decklist->getUser()->getId()])){
-				$decklists_by_investigator[] = ['faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist];
+				$decklists_by_hero[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
 				$userCheck[$decklist->getUser()->getId()] = true;
 				$dupe_deck_list[$decklist->getId()] = true;
 			}
 			$iterator->next();
 		}
 
-		$factions = $this->getDoctrine()->getRepository(\App\Entity\Faction::class)->findBy(['isPrimary' => true], ['code' => 'ASC']);
-
-		$paginator = $decklist_manager->findDecklistsByPopularity(false);
-
+		$paginator = $decklist_manager->findDecklistsByTrending(false);
 		$iterator = $paginator->getIterator();
-
 		while($iterator->valid() && count($decklists_by_popular) < 8)
 		{
 			$decklist = $iterator->current();
 			if ($decklist->getCharacter()->getCode() != $card->getCode() && !isset($dupe_deck_list[$decklist->getId()])) {
-				$decklists_by_popular[] = ['faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist];
+				$decklists_by_popular[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
 				$dupe_deck_list[$decklist->getId()] = true;
 			}
 			$iterator->next();
 		}
-		$paginator = $decklist_manager->findDecklistsByAge(false, false);
+		$paginator = $decklist_manager->findDecklistsByAge(true, false);
 		$iterator = $paginator->getIterator();
+		$userCheck = [];
 		while($iterator->valid() && count($decklists_by_recent) < 8)
 		{
 			$decklist = $iterator->current();
 			if (!isset($userCheck[$decklist->getUser()->getId()])){
 				if ($decklist->getCharacter()->getCode() != $card->getCode() && !isset($dupe_deck_list[$decklist->getId()])) {
-					$decklists_by_recent[] = ['faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist];
+					$decklists_by_recent[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
 					$userCheck[$decklist->getUser()->getId()] = true;
 					$dupe_deck_list[$decklist->getId()] = true;
 				}
+			}
+			$iterator->next();
+		}
+
+		$date1 = strtotime('2022-06-19');
+		$date2 = time();
+
+		$year1 = date('Y', $date1);
+		$year2 = date('Y', $date2);
+
+		$month1 = date('m', $date1);
+		$month2 = date('m', $date2);
+
+		// $diff = (($year2 - $year1) * 12) + ($month2 - $month1);
+		$diff = $date2 - $date1;
+		$days_since = ($diff / (60 * 60 * 24));
+		$cards_offset = [0,10,20];
+		if ($days_since >= 0) {
+			$card_offset = $cards_offset[$days_since % 3] + (floor($days_since / 3));
+			$cards = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findBy(['card_set' => null, 'duplicate_of' => null], ['id' => 'ASC'], 1, $card_offset);
+			if (count($cards) > 0) {
+				$card_of_the_day = $cards[0];
+			} else {
+				throw new \Exception("Ran out of heroes for spotlight.");
+			}
+		} else {
+			throw new \Exception("Ran out of heroes for spotlight.");
+		}
+
+		$card_of_the_day_info = $this->get('cards_data')->getCardInfo($card_of_the_day, false, false);
+		$paginator = $decklist_manager->findDecklistsByCard($card_of_the_day, true);
+		$iterator = $paginator->getIterator();
+		$card_of_the_day_decklists = [];
+		$no_dupe_heroes = [];
+		while($iterator->valid() && count($card_of_the_day_decklists) < 8)
+		{
+			$decklist = $iterator->current();
+			if (!isset($no_dupe_heroes[$decklist->getCharacter()->getId()]) && !isset($dupe_deck_list[$decklist->getId()])) {
+				$card_of_the_day_decklists[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
+				$dupe_deck_list[$decklist->getId()] = true;
+				$no_dupe_heroes[$decklist->getCharacter()->getId()] = true;
 			}
 			$iterator->next();
 		}
@@ -113,13 +147,18 @@ class DefaultController extends BaseController
 
 		$packs = $this->getDoctrine()->getRepository(\App\Entity\Pack::class)->findBy([], ['dateRelease' => 'DESC']);
 
+		// 1640210361
+
 		return $this->render('Default/index.html.twig', [
 		'pagetitle' =>  "$game_name Deckbuilder",
 		'pagedescription' => "Build your deck for $game_name by $publisher_name. Browse the cards and the thousand of decklists submitted by the community. Publish your own decks and get feedback.",
 		'decklists_by_popular' => $decklists_by_popular,
 		'decklists_by_recent' => $decklists_by_recent,
-		'investigator_highlight' => $card,
-		'decklists_by_investigator' => $decklists_by_investigator,
+		'hero_highlight' => $card,
+		'hero_highlight_meta' => json_decode($card->getMeta()),
+		'card_of_the_day' => $card_of_the_day_info,
+		'card_of_the_day_decklists' => $card_of_the_day_decklists,
+		'decklists_by_hero' => $decklists_by_hero,
 		'packs' => array_slice($packs, 0, 4)
 		], $response);
 	}

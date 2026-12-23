@@ -12,32 +12,28 @@ class SearchController extends BaseController
 	public static $searchKeys = array(
 			''  => 'code',
 			'v' => 'flavor',
-			'y' => 'cycle',
 			'e' => 'pack',
 			'f' => 'faction',
 			'l' => 'illustrator',
 			'k' => 'traits',
 			'o' => 'cost',
 			'r' => 'date_release',
-			'w' => 'skillWillpower',
-			'c' => 'skillCombat',
-			'i' => 'skillIntellect',
-			'a' => 'skillAgility',
-			'd' => 'skillWild',
+			'rm' => 'resourceMental',
+			'rp' => 'resourcePhysical',
+			're' => 'resourceEnergy',
+			'rw' => 'resourceWild',
+			'at' => 'attack',
+			'th' => 'thwart',
+			'df' => 'defense',
+			'rc' => 'recover',
 			't' => 'type',
 			'b' => 'subtype',
 			'u' => 'isUnique',
 			'h' => 'health',
-			's' => 'sanity',
 			'x' => 'text',
 			'p' => 'xp',
 			'qt' => 'quantity',
-			'z' => 'slot',
-			'j' => 'victory',
-			'm' => 'encounter',
-			'cl' => 'clues',
-			'dm' => 'doom',
-			'sh' => 'shroud',
+			'm' => 'set',
 			'ed' => 'enemyDamage',
 			'eh' => 'enemyHorror',
 			'ef' => 'enemyFight',
@@ -51,13 +47,9 @@ class SearchController extends BaseController
 			'y' => 'integer',
 			''  => 'string',
 			'v' => 'string',
-			'c' => 'integer',
-			'i' => 'integer',
 			'k' => 'string',
 			'o' => 'integer',
 			'r' => 'string',
-			'w' => 'integer',
-			'a' => 'integer',
 			't' => 'code',
 			'b' => 'code',
 			'u' => 'boolean',
@@ -67,16 +59,18 @@ class SearchController extends BaseController
 			'p' => 'integer',
 			'qt' => 'integer',
 			'l' => 'string',
-			'd' => 'integer',
-			'z' => 'string',
-			'j' => 'integer',
+			'rp' => 'integer',
+			'rm' => 'integer',
+			're' => 'integer',
+			'rw' => 'integer',
+			'at' => 'integer',
+			'th' => 'integer',
+			'df' => 'integer',
+			'rc' => 'integer',
 			'm' => 'code',
-			'cl' => 'integer',
-			'dm' => 'integer',
-			'sh' => 'integer',
 			'ed' => 'integer',
 			'eh' => 'integer',
-			'ef' => 'integer',
+			'ee' => 'integer',
 			'ee' => 'integer',
 			'do' => 'special'
 	);
@@ -91,37 +85,26 @@ class SearchController extends BaseController
 
 		//$packs = $this->get('cards_data')->allsetsdata();
 
-		$cycles = $this->getDoctrine()->getRepository(\App\Entity\Cycle::class)->findAll();
+		$sets = $this->getDoctrine()->getRepository(\App\Entity\Cardset::class)->findAll();
 		$types = $this->getDoctrine()->getRepository(\App\Entity\Type::class)->findAll();
 		$packs = $this->getDoctrine()->getRepository(\App\Entity\Pack::class)->findAll();
 		$subtypes = $this->getDoctrine()->getRepository(\App\Entity\Subtype::class)->findAll();
 		$factions = $this->getDoctrine()->getRepository(\App\Entity\Faction::class)->findAllAndOrderByName();
-		$encounters = $this->getDoctrine()->getRepository(\App\Entity\Encounter::class)->findBy([], array("id" => "ASC"));
 
-		// use the repo to get translations
-		$list_traits = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findTraits();
-
+		$list_traits = $dbh->executeQuery("SELECT DISTINCT c.traits FROM card c WHERE c.traits != ''")->fetchAllAssociative();
+		//$list_traits = $dbh->executeQuery("SELECT DISTINCT c.content as traits FROM ext_translations c WHERE c.field = 'traits' and c.content != ''")->fetchAllAssociative();
 		$traits = [];
 		foreach($list_traits as $card) {
-			$subs = explode('.', $card["traits"]);
-			foreach($subs as $sub) {
-				$traits[trim($sub)] = 1;
+			// parse traits by looking for period and space, or period and end of the line
+			preg_match_all('/(.*?)(?:\. |\.$)/m', $card["traits"], $matches, PREG_SET_ORDER, 0);
+			foreach($matches as $sub) {
+				if (isset($sub[1])) {
+					$traits[trim($sub[1])] = 1;
+				}
 			}
 		}
 		$traits = array_filter(array_keys($traits));
 		sort($traits);
-
-		$list_slots = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findSlots();
-
-		$slots = [];
-		foreach($list_slots as $card) {
-			$subs = explode('.', $card["slot"]);
-			foreach($subs as $sub) {
-				$slots[trim($sub)] = 1;
-			}
-		}
-		$slots = array_filter(array_keys($slots));
-		sort($slots);
 
 		$list_illustrators = $dbh->executeQuery("SELECT DISTINCT c.illustrator FROM card c WHERE c.illustrator != '' ORDER BY c.illustrator")->fetchAllAssociative();
 		$illustrators = array_map(function ($card) {
@@ -132,24 +115,17 @@ class SearchController extends BaseController
 			"data" => $this->get('cards_data')->allsetsdata(),
 		]);
 
-		$alloldsets = $this->renderView('Default/allsets.html.twig', [
-			"data" => $this->get('cards_data')->allsetsdata(true),
-		]);
-
 		return $this->render('Search/searchform.html.twig', array(
 				"pagetitle" => "Card Search",
 				"pagedescription" => "Find all the cards of the game, easily searchable.",
 				"packs" => $packs,
-				"cycles" => $cycles,
 				"types" => $types,
 				"subtypes" => $subtypes,
 				"factions" => $factions,
 				"traits" => $traits,
-				"slots" => $slots,
-				"encounters" => $encounters,
+				"sets" => $sets,
 				"illustrators" => $illustrators,
 				"allsets" => $allsets,
-				"alloldsets" => $alloldsets,
 		), $response);
 	}
 
@@ -171,7 +147,7 @@ class SearchController extends BaseController
 			    'q' => $card->getCode(),
 				'view' => 'card',
 				'sort' => 'set',
-				'pagetitle' => $card->getName() . ($card->getSubname() && $card->getType()->getCode() == "treachery" ? (' (' . $card->getSubname() . ')') : ''),
+				'pagetitle' => $card->getName(),
 				'meta' => $meta
 			)
 		);
@@ -184,7 +160,7 @@ class SearchController extends BaseController
 			throw $this->createNotFoundException('This pack does not exist');
 		}
 
-		$show_spoilers = false;
+		$show_spoilers = true;
 		if ($request->cookies->get('spoilers') && $request->cookies->get('spoilers') == "show"){
 			$show_spoilers = true;
 		}
@@ -215,34 +191,6 @@ class SearchController extends BaseController
 		);
 	}
 
-	public function cycleAction($cycle_code, $view, $decks, $sort, $page, Request $request)
-	{
-		$cycle = $this->getDoctrine()->getRepository(\App\Entity\Cycle::class)->findOneBy(array("code" => $cycle_code));
-		if(!$cycle) throw $this->createNotFoundException('This cycle does not exist');
-
-		$game_name = $this->getParameter('game_name');
-		$publisher_name = $this->getParameter('publisher_name');
-
-		$meta = $cycle->getName().", a cycle of datapack for $game_name published by $publisher_name.";
-
-		$key = array_search('cycle', SearchController::$searchKeys);
-
-		return $this->forward(
-			'App\Controller\SearchController::displayAction',
-			array(
-				'_route' => $request->attributes->get('_route'),
-				'_route_params' => $request->attributes->get('_route_params'),
-				'q' => $key.':'.$cycle->getPosition(),
-				'view' => $view,
-				'sort' => $sort,
-				'decks' => $decks,
-				'page' => $page,
-				'pagetitle' => $cycle->getName(),
-				'meta' => $meta,
-			)
-		);
-	}
-
 	/**
 	 * Processes the action of the card search form
 	 * @param Request $request
@@ -261,6 +209,7 @@ class SearchController extends BaseController
 		if($request->query->get('q') != "") {
 			$params[] = $request->query->get('q');
 		}
+
 		foreach(SearchController::$searchKeys as $key => $searchName) {
 			if ($key == "q"){
 				continue;
@@ -274,7 +223,7 @@ class SearchController extends BaseController
 					if($searchName == "date_release") {
 						$op = "";
 					} else {
-						if(!preg_match('/^[\p{L}\p{N}\_\-\&]+$/u', $val, $match)) {
+						if(!preg_match('/^[\p{L}\p{N}\.\_\-\&]+$/u', $val, $match)) {
 							$val = "\"$val\"";
 						}
 						$op = $request->query->get($key."o");
@@ -315,14 +264,6 @@ class SearchController extends BaseController
 		        $url = $this->get('router')->generate('cards_list', array('pack_code' => $conditions[0][2], 'view' => $view, 'decks' => $decks, 'sort' => $sort, 'page' => $page));
 		        return $this->redirect($url);
 		    }
-		    if($conditions[0][0] == array_search('cycle', SearchController::$searchKeys)) {
-		        $cycle_position = $conditions[0][2];
-		        $cycle = $this->getDoctrine()->getRepository(\App\Entity\Cycle::class)->findOneBy(array('position' => $cycle_position));
-		        if($cycle) {
-		            $url = $this->get('router')->generate('cards_cycle', array('cycle_code' => $cycle->getCode(), 'view' => $view, 'decks' => $decks, 'sort' => $sort, 'page' => $page));
-		            return $this->redirect($url);
-		        }
-		    }
 		}
 
 		$response = $this->forward(
@@ -342,13 +283,14 @@ class SearchController extends BaseController
 
 	public function displayAction(Request $request, $q, $sort, $view="card", $decks="all", $page=1, $pagetitle="", $meta="")
 	{
+
 		$response = new Response();
 		$response->setPublic();
 		$response->setMaxAge($this->getParameter('cache_expiration'));
 
 		static $availability = [];
 
-		$show_spoilers = 0;
+		$show_spoilers = 1;
 		if ($request->cookies->get('spoilers') && $request->cookies->get('spoilers') == "show"){
 			$show_spoilers = 1;
 		}
@@ -372,8 +314,6 @@ class SearchController extends BaseController
 		{
 			$view = 'list';
 		}
-
-
 
 		$conditions = $this->get('cards_data')->syntax($q);
 		$conditions = $this->get('cards_data')->validateConditions($conditions);
@@ -405,13 +345,8 @@ class SearchController extends BaseController
         				$pack = $this->getDoctrine()->getRepository(\App\Entity\Pack::class)->findOneBy(array("code" => $conditions[0][2]));
         				if($pack) $pagetitle = $pack->getName();
         			}
-        			if($conditions[0][0] == "c") {
-        				$cycle = $this->getDoctrine()->getRepository(\App\Entity\Cycle::class)->findOneBy(array("code" => $conditions[0][2]));
-        				if($cycle) $pagetitle = $cycle->getName();
-        			}
         		}
 			}
-
 
 			// calcul de la pagination
 			$nb_per_page = $pagesizes[$view];
@@ -435,15 +370,11 @@ class SearchController extends BaseController
 				if (isset($cardinfo['linked_card'])){
 					$cardinfo['linked_card']['available'] = $availability[$pack->getCode()];
 				}
-				if (isset($cardinfo['bonded_from']) && count($cardinfo['bonded_from']) > 0){
-					$cardinfo['bonded_cards'] = $this->get('cards_data')->get_bonded($card);
-				}
 				if($includeReviews) {
 				    $cardinfo['reviews'] = $this->get('cards_data')->get_reviews($card);
 				    $cardinfo['faqs'] = $this->get('cards_data')->get_faqs($card);
 				    //$cardinfo['questions'] = $this->get('cards_data')->get_questions($card);
 				    $cardinfo['related'] = $this->get('cards_data')->get_related($card);
-						$cardinfo['investigator'] = $this->get('cards_data')->get_investigator_cards($card);
 				}
 				$cards[] = $cardinfo;
 			}
@@ -494,20 +425,6 @@ class SearchController extends BaseController
 			$pagetitle = $q;
 		}
 
-		$taboos = [];
-		$taboo = $this->getDoctrine()->getRepository(\App\Entity\Taboo::class)->findBy(array('active'=>1),array('id'=>'DESC'),1,0);
-		if ($taboo && $taboo[0]) {
-			$taboo_cards = json_decode($taboo[0]->getCards(), true);
-			foreach($taboo_cards as $card) {
-				if (isset($card['text'])) {
-					$card['text'] = $this->get('cards_data')->replaceSymbols($card['text']);
-				}
-				if ($card['code']) {
-					$taboos[$card['code']] = $card;
-				}
-			}
-		}
-
 		// attention si $s="short", $cards est un tableau à 2 niveaux au lieu de 1 seul
 		return $this->render('Search/display-'.$view.'.html.twig', array(
 			"view" => $view,
@@ -521,8 +438,7 @@ class SearchController extends BaseController
 			"pagetitle" => $pagetitle,
 			"metadescription" => $meta,
 			"includeReviews" => $includeReviews,
-			"show_spoilers" => $show_spoilers,
-			"taboos" => $taboos
+			"show_spoilers" => $show_spoilers
 		), $response);
 	}
 
@@ -530,10 +446,11 @@ class SearchController extends BaseController
 	{
 	    $prev = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findPreviousCard($card);
 	    $next = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findNextCard($card);
+
 	    return $this->renderView('Search/setnavigation.html.twig', array(
-	            "prevtitle" => $prev ? ($prev->getName() . ($prev->getSubname() && $prev->getType()->getCode() == "treachery" ? (' (' . $prev->getSubname() . ')') : '')) : "",
+	            "prevtitle" => $prev ? $prev->getName() : "",
 	            "prevhref" => $prev ? $this->get('router')->generate('cards_zoom', array('card_code' => $prev->getCode())) : "",
-	            "nexttitle" => $next ? ($next->getName() . ($next->getSubname() && $next->getType()->getCode() == "treachery" ? (' (' . $next->getSubname() . ')') : '')) : "",
+	            "nexttitle" => $next ? $next->getName() : "",
 	            "nexthref" => $next ? $this->get('router')->generate('cards_zoom', array('card_code' => $next->getCode())) : "",
 	            "settitle" => $card->getPack()->getName(),
 	            "sethref" => $this->get('router')->generate('cards_list', array('pack_code' => $card->getPack()->getCode())),

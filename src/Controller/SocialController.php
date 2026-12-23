@@ -104,7 +104,7 @@ class SocialController extends BaseController
 		/* @var $user \App\Entity\User */
 		$user = $this->getUser();
 
-		$yesterday = (new \DateTime())->modify('-24 hours');
+		$yesterday = (new \DateTime())->modify('-0 hours');
 		if($user->getDateCreation() > $yesterday) {
 			return $this->render('Default/error.html.twig', [
 			'pagetitle' => "Spam prevention",
@@ -132,18 +132,11 @@ class SocialController extends BaseController
 			throw $this->createAccessDeniedException("Access denied to this object.");
 		}
 
-
-		$lastPack = $deck->getLastPack();
-		if(!$lastPack->getDateRelease() || $lastPack->getDateRelease() > new \DateTime()) {
-			$this->get('session')->getFlashBag()->set('error', "You cannot publish this deck yet, because it has unreleased cards.");
-			return $this->redirect($this->generateUrl('deck_view', [ 'deck_id' => $deck->getId() ]));
-		}
-
 		$name = \App\Util\LegacyFilter::sanitizeString($request->request->get('name'), false);
 		$descriptionMd = trim($request->request->get('descriptionMd'));
-		if (!$descriptionMd || strlen($descriptionMd) < 20){
+		if (!$descriptionMd || strlen($descriptionMd) < 10){
 			return $this->render('Default/error.html.twig', [
-			'pagetitle' => "Description too short. ",
+			'pagetitle' => "Missing Description. ",
 			'error' => "Please provide at least a quick write up of your deck or ask what you need help with. If you just want to share decks, you can do show by enabling sharing in your options and then share the regular deck link.",
 			]);
 		}
@@ -364,48 +357,43 @@ class SocialController extends BaseController
 		}
 
 		$categories = [];
-		$on = 0; $off = 0;
-		$categories = array();
-		$list_cycles = $this->getDoctrine()->getRepository(\App\Entity\Cycle::class)->findBy([], array("position" => "ASC"));
-		foreach($list_cycles as $cycle) {
-			$size = count($cycle->getPacks());
-			if($cycle->getPosition() == 0 || $size == 0) continue;
-			$first_pack = $cycle->getPacks()[0];
-
-			$category = array("label" => $cycle->getName(), "packs" => []);
-			foreach($cycle->getPacks() as $pack) {
-				$checked = count($packs) ? in_array($pack->getId(), $packs) : true;
-				if($checked) $on++;
-				else $off++;
-				$category['packs'][] = array("id" => $pack->getId(), "label" => $pack->getName(), "checked" => $checked, "future" => $pack->getDateRelease() === NULL);
-				if ($pack->getCode() == "core"){
-					$checked = count($packs) ? in_array("1-2", $packs) : true;
-					if($checked) {
-						$on++;
-					} else {
-						$off++;
-					}
-					$category['packs'][] = array("id" => "1-2", "label" => "Second Core Set", "checked" => $checked, "future" => $pack->getDateRelease() === NULL);
-				}
+		$on = 0;
+		$off = 0;
+		$sets = $this->getDoctrine()->getRepository(\App\Entity\Pack::class)->findBy([], array("position" => "ASC"));
+		foreach($sets as $pack) {
+			if ($pack->getPackType()) {
+				$pack_type = $pack->getPackType()->getName();
+			} else {
+				$pack_type = "Core";
 			}
-			$categories[] = $category;
+			if (!isset($categories[$pack_type])) {
+				$categories[$pack_type] = [ 'packs' => [], 'label' => $pack_type];
+			}
+			$checked = count($packs) ? in_array($pack->getId(), $packs) : true;
+			if($checked) {
+				$on++;
+			} else {
+				$off++;
+			}
+			$categories[$pack_type]['packs'][] = array("id" => $pack->getId(), "label" => $pack->getName(), "checked" => $checked, "future" => $pack->getDateRelease() === NULL);
 		}
 
 		$params = array(
-		'allowed' => $categories,
-		'on' => $on,
-		'off' => $off,
-		'author' => $author_name,
-		'name' => $decklist_name
+			'allowed' => $categories,
+			'on' => $on,
+			'off' => $off,
+			'author' => $author_name,
+			'name' => $decklist_name
 		);
 		$params['sort_'.$sort] = ' selected="selected"';
 		$params['factions'] = $dbh->executeQuery(
-		"SELECT
-		f.name,
-		f.code
-		from faction f
-		order by f.name asc")
-		->fetchAllAssociative();
+			"SELECT
+			f.name,
+			f.code
+			from faction f
+			where f.code IN ('justice', 'aggression', 'leadership', 'protection', 'pool')
+			order by f.name asc")
+			->fetchAllAssociative();
 		$params['faction_selected'] = $faction_code;
 
 		$params['cards'] = '';
@@ -414,18 +402,16 @@ class SocialController extends BaseController
 			"SELECT
 			c.name,
 			c.code,
-			f.code faction_code,
-			c.xp,
 			c.position,
-			p.name as pack_name
+			p.name as pack_name,
+			f.code faction_code
 			from card c
-			join faction f on f.id=c.faction_id
+			join faction f on f.id = c.faction_id
 			join pack p on p.id = c.pack_id
 			where c.code in (?)
 			order by c.code desc", array($cards_code), array(\Doctrine\DBAL\ArrayParameterType::INTEGER))
 			->fetchAllAssociative();
 
-			$params['cards'] = '';
 			foreach($cards as $card) {
 				$params['cards'] .= $this->renderView('Search/card.html.twig', $card);
 			}
@@ -452,60 +438,82 @@ class SocialController extends BaseController
 		* @var $decklist_manager DecklistManager
 		*/
 		$decklist_manager = $this->get('decklist_manager');
-		$decklist_manager->setLimit(30);
+		$decklist_manager->setLimit(12); // 12
 		$decklist_manager->setPage($page);
 
 		$request_attributes = $request->attributes->all();
 
-		$investigator_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('investigator'));
+		$aspect_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('aspect'));
+		$hero_code = \App\Util\LegacyFilter::sanitizeString($request->query->get('hero'));
 		$tag = \App\Util\LegacyFilter::sanitizeString($request->query->get('tag'));
 		$sort = \App\Util\LegacyFilter::sanitizeString($request->query->get('sort'));
 		$category = \App\Util\LegacyFilter::sanitizeString($request->query->get('category'));
 		$collection = \App\Util\LegacyFilter::sanitizeString($request->query->get('collection'));
 
-		$investigator_type = $this->getDoctrine()->getRepository(\App\Entity\Type::class)->findOneBy(['code' => 'investigator'], ['id' => 'DESC']);
-		$all_investigators = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findBy(['type' => $investigator_type, "duplicate_of" => null, "alternate_of" => null, "hidden" => false, "permanent" => false], ['name' => 'ASC']);
+		if ($category == "mine" || $category == "favorites") {
+			$response->setPrivate();
+		}
 
-		$unique_investigators = [];
-		$investigators = [];
-		foreach($all_investigators as $investigator) {
-			$deck_requirements = $this->get('deck_validation_helper')->parseReqString($investigator->getDeckRequirements());
-			if (!isset($deck_requirements['size'])) {
+		$pagetitle = "Decklists";
+		$header = '';
+
+		$dbh = $this->getDoctrine()->getConnection();
+		$factions = $dbh->executeQuery(
+			"SELECT
+			f.name,
+			f.code
+			from faction f
+			where f.code IN ('justice', 'aggression', 'leadership', 'protection', 'pool')
+			order by f.name asc")
+			->fetchAllAssociative();
+
+		$hero_type = $this->getDoctrine()->getRepository(\App\Entity\Type::class)->findOneBy(['code' => 'hero'], ['id' => 'DESC']);
+		$all_heroes = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findBy(['type' => $hero_type], ['name' => 'ASC']);
+
+		$unique_heroes = [];
+		$heroes = [];
+		foreach($all_heroes as $hero) {
+			$unique_key = $hero->getCardSet()->getCode();
+
+			if (!$hero->getMeta()) {
 				continue;
 			}
-			$unique_key = $investigator->getCode();
-
-			if (isset($unique_investigators[$unique_key])) {
+			if (isset($unique_heroes[$unique_key])) {
 				continue;
 			}
-			$unique_investigators[$unique_key] = true;
-			$investigators[] = $investigator;
+			$unique_heroes[$unique_key] = true;
+			$heroes[] = $hero;
 		}
 		$searchForm = $this->renderView('Search/form-quick.html.twig',
 			array(
-				'investigators' => $investigators,
-				'investigator_code' => $investigator_code,
+				'factions' => $factions,
+				'heroes' => $heroes,
+				'aspect_code' => $aspect_code,
+				'hero_code' => $hero_code,
 				'tag' => $tag,
 				'sort' => $sort,
 				'category' => $category,
 				'collection' => $collection
 			)
 		);
+
+		$on = [];
+		$off = [];
+		$name = "";
+		$author = "";
 		$advancedSearchForm = $this->searchForm($request);
 
-		$pagetitle = "Decklists";
-		$header = '';
-
-		$user = $this->getUser();
 
 		switch ($type) {
 			case 'find':
 			$pagetitle = "Decklist search results";
 			$header = $this->searchForm($request);
+			$user = $this->getUser();
 			$paginator = $decklist_manager->findDecklistsWithComplexSearch($user);
 			break;
 			case 'favorites':
 			$response->setPrivate();
+			$user = $this->getUser();
 			if($user)
 			{
 				$paginator = $decklist_manager->findDecklistsByFavorite($user);
@@ -518,6 +526,7 @@ class SocialController extends BaseController
 			break;
 			case 'mine':
 			$response->setPrivate();
+			$user = $this->getUser();
 			if($user)
 			{
 				$paginator = $decklist_manager->findDecklistsByAuthor($user);
@@ -562,24 +571,95 @@ class SocialController extends BaseController
 			break;
 			case 'popular':
 			default:
+			$user = $this->getUser();
 			$paginator = $decklist_manager->findDecklistsWithComplexSearch($user);
-			$pagetitle = "Popular Decklists";
+			$pagetitle = "Decklists";
 			break;
+		}
+
+		$decklists = [];
+		$iterator = $paginator->getIterator();
+		while($iterator->valid())
+		{
+			$decklist = $iterator->current();
+			$decklists[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
+			$iterator->next();
 		}
 
 		return $this->render('Decklist/decklists.html.twig',
 		array(
-			'pagetitle' => $pagetitle,
-			'pagedescription' => "Browse the collection of thousands of premade decks.",
-			'decklists' => $paginator,
-			'url' => $request->getRequestUri(),
-			'investigators' => $investigators,
-			'header' => $searchForm,
-			'advanced' => $advancedSearchForm,
-			'type' => $type,
-			'pages' => $decklist_manager->getClosePages(),
-			'prevurl' => $decklist_manager->getPreviousUrl(),
-			'nexturl' => $decklist_manager->getNextUrl(),
+		'pagetitle' => $pagetitle,
+		'pagedescription' => "Browse the collection of thousands of premade decks.",
+		'decklists' => $decklists,
+		'factions' => $factions,
+		'heroes' => $heroes,
+		'name' => '',
+		'url' => $request->getRequestUri(),
+		'header' => $searchForm,
+		'advanced' => $advancedSearchForm,
+		'type' => $type,
+		'pages' => $decklist_manager->getClosePages(),
+		'prevurl' => $decklist_manager->getPreviousUrl(),
+		'nexturl' => $decklist_manager->getNextUrl(),
+		), $response);
+
+	}
+
+	public function searchAction (Request $request)
+	{
+		$response = new Response();
+		$response->setPublic();
+		$response->setMaxAge($this->getParameter('cache_expiration'));
+
+		$dbh = $this->getDoctrine()->getConnection();
+		$factions = $dbh->executeQuery(
+		"SELECT
+		f.name,
+		f.code
+		from faction f
+		where f.code IN ('justice', 'aggression', 'leadership', 'protection', 'pool')
+		order by f.name asc")
+		->fetchAllAssociative();
+
+		$categories = [];
+		$on = 0; $off = 0;
+		$packs = $this->getDoctrine()->getRepository(\App\Entity\Pack::class)->findBy([], array("position" => "ASC"));
+		foreach($packs as $pack) {
+			if ($pack->getPackType()) {
+				$pack_type = $pack->getPackType()->getName();
+			} else {
+				$pack_type = "Core";
+			}
+			if (!isset($categories[$pack_type])) {
+				$categories[$pack_type] = [ 'packs' => [], 'label' => $pack_type];
+			}
+			$checked = true;
+			if($checked) $on++;
+			else $off++;
+			$categories[$pack_type]['packs'][] = array("id" => $pack->getId(), "label" => $pack->getName(), "checked" => $checked, "future" => $pack->getDateRelease() === NULL);
+		}
+
+		$searchForm = $this->renderView('Search/form.html.twig',
+		array(
+		'factions' => $factions,
+		'allowed' => $categories,
+		'on' => $on,
+		'off' => $off,
+		'author' => '',
+		'name' => '',
+		)
+		);
+
+		return $this->render('Decklist/decklists.html.twig',
+		array(
+		'pagetitle' => 'Decklist Search',
+		'decklists' => null,
+		'url' => $request->getRequestUri(),
+		'header' => $searchForm,
+		'type' => 'find',
+		'pages' => null,
+		'prevurl' => null,
+		'nexturl' => null,
 		), $response);
 
 	}
@@ -689,6 +769,11 @@ class SocialController extends BaseController
 			throw new UnauthorizedHttpException('You must be logged in to comment.');
 		}
 
+		if (count($user->getDecks()) <= 0) {
+			// have at least one deck created before commenting
+			throw new UnauthorizedHttpException('You need to create at least one deck to comment.');
+		}
+
 		$decklist_id = filter_var($request->get('id'), FILTER_SANITIZE_NUMBER_INT);
 		$decklist = $this->getDoctrine()
 		->getRepository(\App\Entity\Decklist::class)
@@ -763,7 +848,7 @@ class SocialController extends BaseController
 			);
 			foreach($spool as $email => $view) {
 				$message = (new \Symfony\Component\Mime\Email())
-				->subject("[arkhamdb] New comment")
+				->subject("[marvelcdb] New comment")
 				->from(new \Symfony\Component\Mime\Address($this->getParameter('email_sender_address'), $this->getParameter('email_sender_name')))
 				->to($email)
 				->html($this->renderView($view, $email_data));
@@ -1126,74 +1211,7 @@ class SocialController extends BaseController
 
 	}
 
-	public function searchAction (Request $request)
-	{
-		$response = new Response();
-		$response->setPublic();
-		$response->setMaxAge($this->getParameter('cache_expiration'));
 
-		$dbh = $this->getDoctrine()->getConnection();
-		$factions = $dbh->executeQuery(
-		"SELECT
-		f.name,
-		f.code
-		from faction f
-		order by f.name asc")
-		->fetchAllAssociative();
-
-
-		$categories = []; $on = 0; $off = 0;
-		$list_cycles = $this->getDoctrine()->getRepository(\App\Entity\Cycle::class)->findBy([], array("position" => "ASC"));
-		foreach($list_cycles as $cycle) {
-			$size = count($cycle->getPacks());
-			if($cycle->getPosition() == 0 || $size == 0) continue;
-
-			$category = array("label" => $cycle->getName(), "packs" => []);
-			foreach($cycle->getPacks() as $pack) {
-				$checked = $pack->getDateRelease() !== NULL;
-				if($checked) {
-					$on++;
-				} else {
-					$off++;
-				}
-				$category['packs'][] = array("id" => $pack->getId(), "label" => $pack->getName(), "checked" => $checked, "future" => $pack->getDateRelease() === NULL);
-				if ($pack->getCode() == "core"){
-					if($checked) {
-						$on++;
-					} else {
-						$off++;
-					}
-					$category['packs'][] = array("id" => "1-2", "label" => "Second Core Set", "checked" => $checked, "future" => $pack->getDateRelease() === NULL);
-				}
-			}
-			$categories[] = $category;
-
-		}
-
-		$searchForm = $this->renderView('Search/form.html.twig',
-		array(
-		'factions' => $factions,
-		'allowed' => $categories,
-		'on' => $on,
-		'off' => $off,
-		'author' => '',
-		'name' => '',
-		)
-		);
-
-		return $this->render('Decklist/decklists.html.twig',
-		array(
-		'pagetitle' => 'Decklist Search',
-		'decklists' => null,
-		'url' => $request->getRequestUri(),
-		'header' => $searchForm,
-		'type' => 'find',
-		'pages' => null,
-		'prevurl' => null,
-		'nexturl' => null,
-		), $response);
-
-	}
 
 	public function donatorsAction (Request $request)
 	{

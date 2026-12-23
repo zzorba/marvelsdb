@@ -34,12 +34,6 @@ api_cards:
     defaults:
         _controller: App\Controller\ApiController::listCardsAction
 
-api_taboos:
-    path: /taboos/
-    methods: [GET]
-    defaults:
-        _controller: App\Controller\ApiController::listTaboosAction
-
 api_cards_pack:
     path: /cards/{pack_code}.{_format}
     methods: [GET]
@@ -69,6 +63,15 @@ api_decklists_by_date:
         _format: json
         date: \d\d\d\d-\d\d-\d\d
 
+api_popular_decklists:
+    path: /decklists/popular/
+    methods: [GET]
+    defaults:
+        _controller: App\Controller\ApiController::getPopularDecklistsAction
+        _format: json
+    requirements:
+        _format: json
+
 api_public_deck:
     path: /deck/{deck_id}.{_format}
     methods: [GET]
@@ -77,7 +80,7 @@ api_public_deck:
         _format: json
     requirements:
         _format: json
-        deck_id: ([a-f0-9]{8}-?[a-f0-9]{4}-?4[a-f0-9]{3}-?[89ab][a-f0-9]{3}-?[a-f0-9]{12}|\d+)
+        deck_id: \d+
 
 user_info:
     path: /user/info

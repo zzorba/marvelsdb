@@ -8,6 +8,7 @@ use App\Entity\Decklist;
 use Symfony\Component\HttpFoundation\Request;
 use Doctrine\Common\Collections\Criteria;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use \DateTime;
 
 class ApiController extends BaseController
 {
@@ -36,10 +37,7 @@ class ApiController extends BaseController
 		$jsonp = $request->query->get('jsonp');
 
 		$em = $this->getDoctrine()->getManager();
-		// Same query (and so the same order) as before. Loading all cycles in one go
-		// fills in $pack->getCycle() without one query per pack.
 		$list_packs = $em->getRepository(\App\Entity\Pack::class)->findAll();
-		$em->getRepository(\App\Entity\Cycle::class)->findAll();
 
 		// check the last-modified-since header
 
@@ -73,12 +71,7 @@ class ApiController extends BaseController
 					"name" => $pack->getName(),
 					"code" => $pack->getCode(),
 					"position" => $pack->getPosition(),
-					"cycle_position" => $pack->getCycle()->getPosition(),
 					"available" => $pack->getDateRelease() ? $pack->getDateRelease()->format('Y-m-d') : '',
-					"reprint_packs" => $pack->getReprintPacks(),
-					"reprint_type" => $pack->getReprintType(),
-					"replaced" => $pack->getReplaced(),
-					"chapter" => $pack->getChapter(),
 					"known" => intval($real),
 					"total" => $max,
 					"url" => $this->get('router')->generate('cards_list', array('pack_code' => $pack->getCode()), UrlGeneratorInterface::ABSOLUTE_URL),
@@ -196,6 +189,11 @@ class ApiController extends BaseController
 			return $response;
 		}
 
+		// build the response
+
+		/* @var $card \App\Entity\Card */
+		$card = $this->get('cards_data')->getCardInfo($card, true, "en");
+
 		$content = json_encode($faqs);
 		if(isset($jsonp))
 		{
@@ -268,61 +266,7 @@ class ApiController extends BaseController
 	}
 
 	/**
-	 * All the Taboo Data
-	 *
-	 * Get the cards for all Taboo lists
-	 * @param Request $request
-	 */
-	#[OA\Tag(name: 'Taboo')]
-	#[OA\Parameter(name: 'jsonp', in: 'query', required: false, description: 'JSONP callback', schema: new OA\Schema(type: 'string'))]
-	#[OA\Response(response: 200, description: 'Success')]
-	public function listTaboosAction(Request $request)
-	{
-		$locale = $request->getLocale();
-
-		$response = new Response();
-		$response->setPublic();
-		$response->setMaxAge($this->getParameter('cache_expiration'));
-		$response->headers->add(array(
-        'Access-Control-Allow-Origin' => '*',
-        'Content-Language' => $locale
-    ));
-
-		$jsonp = $request->query->get('jsonp');
-
-		$list_taboos = $this->getDoctrine()->getRepository(\App\Entity\Taboo::class)->findBy([], ['id' => 'DESC']);
-
-		// check the last-modified-since header
-
-		$lastModified = NULL;
-		/* @var $card \App\Entity\Card */
-		foreach($list_taboos as $taboo) {
-			if(!$lastModified || $lastModified < $taboo->getDateUpdate()) {
-				$lastModified = $taboo->getDateUpdate();
-			}
-		}
-		$response->setLastModified($lastModified);
-		if ($response->isNotModified($request)) {
-			return $response;
-		}
-
-		$content = json_encode($list_taboos);
-		if(isset($jsonp))
-		{
-			$content = "$jsonp($content)";
-			$response->headers->set('Content-Type', 'application/javascript');
-		} else
-		{
-			$response->headers->set('Content-Type', 'application/json');
-		}
-		$response->setContent($content);
-		return $response;
-
-	}
-
-
-	/**
-	 * Returns all the cards. Defaults to player cards only. Set the encounter parameter to 1 if you want encounter cards included.
+	 * All Cards
 	 *
 	 * Get the description of all the cards as an array of JSON objects.
 	 * @param Request $request
@@ -333,7 +277,7 @@ class ApiController extends BaseController
 	#[OA\Response(response: 200, description: 'Success')]
 	public function listCardsAction(Request $request)
 	{
-		// ini_set('zlib.output_compression', 1);
+		ini_set('zlib.output_compression', 1);
 		$locale = $request->getLocale();
 
 		$response = new Response();
@@ -347,6 +291,7 @@ class ApiController extends BaseController
 		$jsonp = $request->query->get('jsonp');
 		$include_encounter = $request->query->get('encounter');
 
+
 		if ($include_encounter){
 			$file = "cards-all-";
 		}else {
@@ -357,39 +302,46 @@ class ApiController extends BaseController
 		$webdir = $this->getParameter('app.public_dir');
 		$file = $webdir."/".$file;
 
-		// Unique cache keys for this specific JSON file
-		$mtime_cache_key = 'arkham_file_mtime_' . md5($file);
-		$content_cache_key = 'arkham_file_content_' . md5($file);
-
-		$last_modified_timestamp = apcu_fetch($mtime_cache_key);
-
-		if ($last_modified_timestamp === false) {
-			if (file_exists($file)) {
-				$last_modified_timestamp = filemtime($file);
-				// Cache the timestamp in RAM for 60 seconds
-				apcu_store($mtime_cache_key, $last_modified_timestamp, 60);
-			} else {
-				throw $this->createNotFoundException('Data file not found.');
+		if (file_exists($file)) {
+			$date = new \DateTime();
+			$lastModified = $date->setTimestamp(filemtime($file));
+			$response->setLastModified($lastModified);
+			if ($response->isNotModified($request)) {
+				return $response;
 			}
-		}
-
-		$date = new \DateTime();
-		$lastModified = $date->setTimestamp($last_modified_timestamp);
-		$response->setLastModified($lastModified);
-
-		if ($response->isNotModified($request)) {
-			// Exits immediately! 0ms execution time, 0 disk operations, 0% CPU.
-			return $response;
-		}
-
-		$content = apcu_fetch($content_cache_key);
-
-		if ($content === false) {
 			$content = file_get_contents($file);
-			// Cache the full file content string in RAM for 60 seconds
-			apcu_store($content_cache_key, $content, 60);
-		}
+		} else {
 
+			if ($include_encounter){
+				$list_cards = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findAll();
+			}else {
+				$list_cards = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findAllWithoutEncounter();
+			}
+
+			// check the last-modified-since header
+
+			$lastModified = NULL;
+			/* @var $card \App\Entity\Card */
+			foreach($list_cards as $card) {
+				if(!$lastModified || $lastModified < $card->getDateUpdate()) {
+					$lastModified = $card->getDateUpdate();
+				}
+			}
+			$response->setLastModified($lastModified);
+			if ($response->isNotModified($request)) {
+				return $response;
+			}
+
+			// build the response
+
+			$cards = array();
+			/* @var $card \App\Entity\Card */
+			foreach($list_cards as $card) {
+				$cards[] = $this->get('cards_data')->getCardInfo($card, true, "en");
+			}
+
+			$content = json_encode($cards);
+		}
 		if(isset($jsonp))
 		{
 			$content = "$jsonp($content)";
@@ -576,8 +528,8 @@ class ApiController extends BaseController
 			return $response;
 		}
 
-		// the returned results is not an array so convert it, so the json_encode works properly
 		$content = json_encode($decklists->toArray());
+
 		if (isset($jsonp)) {
 			$content = "$jsonp($content)";
 			$response->headers->set('Content-Type', 'application/javascript');
@@ -590,6 +542,130 @@ class ApiController extends BaseController
 
 	}
 
+
+	/**
+	 * Popular Decklists
+	 *
+	 * Get the description of all the popular decklists as an array of JSON objects.
+	 * @param Request $request
+	 */
+	#[OA\Tag(name: 'Decklist')]
+	#[OA\Parameter(name: 'jsonp', in: 'query', required: false, description: 'JSONP callback', schema: new OA\Schema(type: 'string'))]
+	#[OA\Response(response: 200, description: 'Success')]
+	public function getPopularDecklistsAction(Request $request)
+	{
+		$response = new Response();
+		$response->setPublic();
+		$response->setMaxAge($this->getParameter('cache_expiration'));
+		$response->headers->add(array('Access-Control-Allow-Origin' => '*'));
+
+		$jsonp = $request->query->get('jsonp');
+
+		$format = $request->getRequestFormat();
+		if($format !== 'json') {
+			$response->setContent($request->getRequestFormat() . ' format not supported. Only json is supported.');
+			return $response;
+		}
+
+		/**
+		* @var $decklist_manager DecklistManager
+		*/
+		$decklist_manager = $this->get('decklist_manager');
+		$decklist_manager->setLimit(50);
+
+		$typeNames = [];
+		foreach($this->getDoctrine()->getRepository(\App\Entity\Type::class)->findAll() as $type) {
+			$typeNames[$type->getCode()] = $type->getName();
+		}
+
+		$decklists_by_popular = [];
+		$decklists_by_recent = [];
+		$decklists_by_hero = [];
+		$dupe_deck_list = [];
+
+		$factions = $this->getDoctrine()->getRepository(\App\Entity\Faction::class)->findBy(['isPrimary' => true], ['code' => 'ASC']);
+
+		$type = $this->getDoctrine()->getRepository(\App\Entity\Type::class)->findOneBy(['code' => 'hero'], ['id' => 'DESC']);
+		$cards = $this->getDoctrine()->getRepository(\App\Entity\Card::class)->findBy(['type' => $type], ['id' => 'ASC']);
+
+		$date1 = strtotime('2025-06-21');
+		$date2 = time();
+
+		$year1 = date('Y', $date1);
+		$year2 = date('Y', $date2);
+
+		$month1 = date('m', $date1);
+		$month2 = date('m', $date2);
+
+		// $diff = (($year2 - $year1) * 12) + ($month2 - $month1);
+		$diff = $date2 - $date1;
+		$weeks_since = ($diff / (60 * 60 * 24 * 7));
+		if ($weeks_since >= 0 && $weeks_since < count($cards)) {
+			$card = $cards[$weeks_since];
+			if (!$card->getMeta()) {
+				$card = $cards[$weeks_since - 1];
+			}
+			if (!$card->getMeta()) {
+				$card = $cards[$weeks_since - 2];
+			}
+		} else {
+			throw new \Exception("Ran out of heroes for spotlight.");
+		}
+
+		$paginator = $decklist_manager->findDecklistsByHero($card, true);
+		$iterator = $paginator->getIterator();
+		$userCheck = [];
+		while($iterator->valid() && count($decklists_by_hero) < 10)
+		{
+			$decklist = $iterator->current();
+			if (!isset($userCheck[$decklist->getUser()->getId()])){
+				$decklists_by_hero[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
+				$userCheck[$decklist->getUser()->getId()] = true;
+				$dupe_deck_list[$decklist->getId()] = true;
+			}
+			$iterator->next();
+		}
+
+		$paginator = $decklist_manager->findDecklistsByTrending();
+		$iterator = $paginator->getIterator();
+		while($iterator->valid() && count($decklists_by_popular) < 8)
+		{
+			$decklist = $iterator->current();
+			if ($decklist->getCharacter()->getCode() != $card->getCode() && !isset($dupe_deck_list[$decklist->getId()])) {
+				$decklists_by_popular[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
+				$dupe_deck_list[$decklist->getId()] = true;
+			}
+			$iterator->next();
+		}
+		$paginator = $decklist_manager->findDecklistsByAge(true);
+		$iterator = $paginator->getIterator();
+		$userCheck = [];
+		while($iterator->valid() && count($decklists_by_recent) < 8)
+		{
+			$decklist = $iterator->current();
+			if (!isset($userCheck[$decklist->getUser()->getId()])){
+				if ($decklist->getCharacter()->getCode() != $card->getCode() && !isset($dupe_deck_list[$decklist->getId()])) {
+					$decklists_by_recent[] = ['hero_meta' => json_decode($decklist->getCharacter()->getMeta()), 'faction' => $decklist->getCharacter()->getFaction(), 'decklist' => $decklist, 'meta' => json_decode($decklist->getMeta()) ];
+					$userCheck[$decklist->getUser()->getId()] = true;
+					$dupe_deck_list[$decklist->getId()] = true;
+				}
+			}
+			$iterator->next();
+		}
+
+		$content = json_encode($decklists_by_popular);
+
+		if (isset($jsonp)) {
+			$content = "$jsonp($content)";
+			$response->headers->set('Content-Type', 'application/javascript');
+		} else {
+			$response->headers->set('Content-Type', 'application/json');
+		}
+
+		$response->setContent($content);
+		return $response;
+
+	}
 
 	/**
 	 * Load One Deck
@@ -608,11 +684,8 @@ class ApiController extends BaseController
 
 		/* @var $deck \App\Entity\Deck */
 		$deck = $this->getDoctrine()->getRepository(\App\Entity\Deck::class)->find($deck_id);
-		// if we have no deck, check deck uuid
-		if (!$deck) {
-			$deck = $this->getDoctrine()->getRepository(\App\Entity\Deck::class)->findOneBy(["uuid"=> $deck_id]);
-		}
-		if(!$deck || !$deck->getUser() || (!$deck->getUser()->getIsShareDecks() && !$deck->getShared()) ) {
+
+		if(!$deck || !$deck->getUser() || !$deck->getUser()->getIsShareDecks()) {
 			throw $this->createAccessDeniedException("Access denied to this object.");
 		}
 

@@ -85,10 +85,20 @@ class ImportTransCommand extends ContainerCommand
 
 			$this->em->flush();
 
+			// Reprints (duplicate_of) get the original card's translation. Read it
+			// from ext_translations: the original entity in memory holds whichever
+			// locale it was last loaded in (the previous locale of this run, or
+			// English), and copying that leaked text between languages.
+			$cardMetadata = $this->em->getClassMetadata(\App\Entity\Card::class);
+			$cardTranslations = $this->loadCardTranslations($locale);
 			$dupes = $this->em->getRepository(\App\Entity\Card::class)->findByDuplicateOf();
 			foreach($dupes as $dupe) {
-				$cardDupe = $dupe->getDuplicateOf()->serialize();
-				$cardDupe['code'] = $dupe->getCode();
+				$translation = $cardTranslations[$dupe->getDuplicateOf()->getId()] ?? null;
+				if(!$translation) continue;
+				$cardDupe = ['code' => $dupe->getCode()];
+				foreach($translation as $field => $value) {
+					$cardDupe[$cardMetadata->getColumnName($field)] = $value;
+				}
 				$this->updateEntityFromData($locale, 'App\Entity\Card', $cardDupe, [
 					'code',
 					'name'
@@ -215,6 +225,33 @@ class ImportTransCommand extends ContainerCommand
 		$fieldName = $metadata->fieldNames[$key];
 
 		$this->copyFieldValueToEntity($entity, $entityName, $fieldName, $value);
+	}
+
+	/**
+	 * All card translations of one locale as [card id => [field => content]], in
+	 * one query (the reprint step needs the originals' translations).
+	 */
+	protected function loadCardTranslations($locale)
+	{
+		$objectClass = null;
+		foreach($this->em->getEventManager()->getAllListeners() as $listeners) {
+			foreach($listeners as $listener) {
+				if($listener instanceof \Gedmo\Translatable\TranslatableListener) {
+					// the class name stored in ext_translations (the old AppBundle one)
+					$objectClass = $listener->getConfiguration($this->em, \App\Entity\Card::class)['useObjectClass'];
+					break 2;
+				}
+			}
+		}
+		$rows = $this->em->getConnection()->fetchAllAssociative(
+			'SELECT foreign_key, field, content FROM ext_translations WHERE locale = ? AND object_class = ?',
+			[$locale, $objectClass]
+		);
+		$translations = [];
+		foreach($rows as $row) {
+			$translations[$row['foreign_key']][$row['field']] = $row['content'];
+		}
+		return $translations;
 	}
 
 	protected function updateEntityFromData($locale, $entityName, $data, $mandatoryKeys, $optionalKeys)
